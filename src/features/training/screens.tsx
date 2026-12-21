@@ -282,6 +282,7 @@ function LessonRun({ area, level, current, limit, weak, onRestart }: { area: Mod
       ) : (
         <>
           <span className="eyebrow">{MODULES[cur.item.area]}</span>
+          {cur.item.ctx && <Card tone="lavender"><p className="tr-ctx">{cur.item.ctx}</p></Card>}
           <h2 className="title">{cur.item.q}</h2>
           {phase === 'ask' && (
             <div className={`tr-timer${timedOut ? ' over' : ''}`} key={`${cur.item.id}-${i}`} style={{ '--limit': `${limit}s` } as CSSProperties} aria-hidden="true"><i /></div>
@@ -315,6 +316,7 @@ function LessonRun({ area, level, current, limit, weak, onRestart }: { area: Mod
                 <strong>
                   {feedback === 'perfect' ? '맞았어요!' : feedback === 'assisted' ? '맞았어요. 같은 단계의 새 문제로 한 번 더 해 봐요.' : '괜찮아요. 다음 문제로 가요.'}
                 </strong>
+                {cur.item.fb && <p className="tr-fb">{cur.item.fb}</p>}
                 <Button onClick={next}>계속</Button>
               </div>
             )}

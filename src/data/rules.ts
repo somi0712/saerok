@@ -11,16 +11,27 @@ export type LevelBand = (typeof LEVEL_BANDS)[number];
 export const bandOf = (level: number): LevelBand =>
   LEVEL_BANDS.find((b) => level >= b.from && level <= b.to) ?? (level > 10 ? LEVEL_BANDS[2] : LEVEL_BANDS[0]);
 
-/** 처음 배정하는 최고 단계. 나의 기억력 찾기로는 6단계까지 바로 시작하고, 7단계부터는 훈련으로 올라가요. */
-export const MAX_START_LEVEL = 6;
-
 /**
- * 나의 기억력 찾기(기초 테스트) 결과로 정하는 시작 단계.
- * 입문자는 1–3단계, 일반 성인은 4–6단계에서 바로 시작한다 (원점수 0–100 → 1–6).
+ * 나의 기억력 찾기(기초 테스트) 결과로 정하는 시작 단계 — 6주차 「초기 테스트 설계」 3. 시작 레벨 판정.
+ * 평균 점수 90점 이상 8~10단계, 75~89점 5~7단계, 55~74점 3~4단계, 35~54점 2단계, 35점 미만 1단계.
+ * 구간 안에서는 점수가 높을수록 위 단계에서 시작한다.
  */
+export const START_LEVELS = [
+  { min: 90, from: 8, to: 10 },
+  { min: 75, from: 5, to: 7 },
+  { min: 55, from: 3, to: 4 },
+  { min: 35, from: 2, to: 2 },
+  { min: 0, from: 1, to: 1 },
+] as const;
+
 export function startLevelOf(score: number): number {
-  const cuts = [30, 45, 60, 70, 80];
-  return Math.min(MAX_START_LEVEL, 1 + cuts.filter((c) => score >= c).length);
+  const s = Math.min(100, Math.max(0, score));
+  const i = START_LEVELS.findIndex((b) => s >= b.min);
+  const b = START_LEVELS[i];
+  const top = i === 0 ? 100 : START_LEVELS[i - 1].min - 1;
+  const steps = b.to - b.from + 1;
+  const width = (top - b.min + 1) / steps;
+  return Math.min(b.to, b.from + Math.floor((s - b.min) / width));
 }
 
 /** 훈련 제한 시간 (초): 기초 테스트 평균 응답 시간 + 여유 3초, 10–30초 안으로 보정. 기초 테스트는 15초 고정. */

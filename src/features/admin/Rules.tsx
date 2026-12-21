@@ -1,4 +1,4 @@
-import { LEVEL_BANDS, MAX_START_LEVEL, TEST_LIMIT, TIME_BONUS, TIME_MAX, TIME_MIN } from '@/data/rules';
+import { LEVEL_BANDS, START_LEVELS, TEST_LIMIT, TIME_BONUS, TIME_MAX, TIME_MIN } from '@/data/rules';
 import { ATTENDANCE, SHOP, TRAINING, itemImage, type ItemKind } from '@/data/rewards';
 
 // 노션 「주차별 계획 & 회의」 5주차(12/15) 결정을 운영자가 한곳에서 확인한다.
@@ -25,7 +25,10 @@ export function Rules() {
             </tbody>
           </table>
           </div>
-          <p className="admin-muted">나의 기억력 찾기(기초 테스트) 결과로 입문은 1–3단계, 일반 성인은 4–{MAX_START_LEVEL}단계에서 시작해요. 그 위는 훈련으로 올라가요.</p>
+          <p className="admin-muted">나의 기억력 찾기(기초 테스트) 15문항의 평균 점수로 시작 단계를 정해요. 문항 점수는 자립도 70%와 속도 30%로 계산해요.</p>
+          <ul className="admin-muted">
+            {START_LEVELS.map((b) => <li key={b.min}>{b.min}점 이상: {b.from === b.to ? `${b.from}단계` : `${b.from}–${b.to}단계`}</li>)}
+          </ul>
         </section>
 
         <section className="admin-panel">

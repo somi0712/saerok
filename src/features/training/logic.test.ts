@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { choOf, itemsFor, rng } from './bank';
-import { AREAS, allocate, areaLevels, fasterThanBefore, levelsUp, limitFor } from './logic';
+import { authoredFor, choOf, itemsFor, rng } from './bank';
+import { AREAS, allocate, areaLevels, draw, fasterThanBefore, levelsUp, limitFor } from './logic';
 
 describe('문항은행', () => {
   it('영역마다 레벨 1–10에 서로 다른 문항이 50개 이상, 보기는 정답 포함 4개로 겹치지 않음', () => {
@@ -16,6 +16,22 @@ describe('문항은행', () => {
         }
       }
     }
+  });
+
+  it('노션 문항 샘플: 의미·일화·작업기억·언어유창성은 레벨마다 들어 있고, 일화기억은 외울 내용이 있음', () => {
+    for (const area of ['A', 'B', 'C', 'E'] as const) {
+      for (let level = 1; level <= 10; level++) expect(authoredFor(area, level).length, `${area} ${level}`).toBeGreaterThanOrEqual(15);
+    }
+    for (const it of authoredFor('B', 5)) expect(it.memo, it.id).toBeTruthy();
+    expect(authoredFor('A', 1).find((it) => it.ctx?.includes('봄 ->'))?.a).toBe('여름');
+  });
+
+  it('훈련은 아직 풀지 않은 노션 문항부터 낸다', () => {
+    const it = draw('B', 2, new Set(), rng(3));
+    expect(it.src).toBe('notion');
+    const all = authoredFor('B', 2).map((x) => x.id);
+    const rest = draw('B', 2, new Set(all), rng(3));
+    expect(rest.src).toBeUndefined();
   });
 
   it('같은 시드는 같은 문항', () => expect(itemsFor('B', 3)[0].q).toBe(itemsFor('B', 3)[0].q));
@@ -65,7 +81,7 @@ describe('레벨', () => {
   it('시작 레벨: 저장값 → 테스트 영역 점수 → 1', () => {
     expect(areaLevels(undefined, undefined).A).toBe(1);
     const last = { id: 'x', at: '', score: 50, level: 5, modules: { A: { correct: 0, total: 1, ms: 0, hints: 0, score: 72 }, B: { correct: 0, total: 1, ms: 0, hints: 0, score: 0 }, C: { correct: 0, total: 1, ms: 0, hints: 0, score: 31 }, D: { correct: 1, total: 2, ms: 0, hints: 0 }, E: { correct: 0, total: 1, ms: 0, hints: 0, score: 100 } } };
-    expect(areaLevels({ C: 9 }, last)).toEqual({ A: 5, B: 1, C: 9, D: 3, E: 6 });
+    expect(areaLevels({ C: 9 }, last)).toEqual({ A: 4, B: 1, C: 9, D: 2, E: 10 }); // 6주차 시작 레벨 판정
   });
 });
 
