@@ -181,8 +181,11 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** 헷갈리기 쉬운 오답: 처음 순서 · 이웃 둘 바꾸기 · 하나만 다른 것 */
 function variants(r: Rand, a: string[], sep: string, base: string[], pool: readonly string[]) {
   const swap = (xs: string[], i: number) => { const c = [...xs]; [c[i], c[i + 1]] = [c[i + 1], c[i]]; return c; };
-  const change = (i: number) => { const c = [...a]; c[i] = pick(r, pool.filter((x) => !a.includes(x))); return c; };
-  return [base, swap(a, 0), swap(a, a.length - 2), change(0), change(a.length - 1), shuffle(a, r)].map((x) => x.join(sep));
+  // 남은 후보가 없으면(예: 9자리 숫자 정렬은 1–9를 모두 씀) '하나만 다른 것'은 만들지 않는다
+  const free = pool.filter((x) => !a.includes(x));
+  const change = (i: number) => { if (!free.length) return null; const c = [...a]; c[i] = pick(r, free); return c; };
+  return [base, swap(a, 0), swap(a, a.length - 2), change(0), change(a.length - 1), shuffle(a, r)]
+    .filter((x): x is string[] => x !== null).map((x) => x.join(sep));
 }
 function working(r: Rand, level: number): Draft {
   const span = SPAN[level - 1];

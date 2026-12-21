@@ -11,6 +11,7 @@ describe('문항은행', () => {
         for (const it of items) {
           const opts = [it.a, ...it.o];
           expect(new Set(opts).size, `${it.id} ${it.q}`).toBe(4);
+          for (const o of opts) expect(o, `${it.id} 빈 칸 없는 보기`).not.toMatch(/undefined|^\s*[-·]|[-·]\s*$|[-·]\s+[-·]/);
           expect(it.h.length).toBeGreaterThan(0);
         }
       }
