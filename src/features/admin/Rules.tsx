@@ -1,16 +1,20 @@
 import { LEVEL_BANDS, START_LEVELS, TEST_LIMIT, TIME_BONUS, TIME_MAX, TIME_MIN } from '@/data/rules';
 import { ATTENDANCE, SHOP, TRAINING, itemImage, type ItemKind } from '@/data/rewards';
+import { MISSIONS } from '@/data/missions';
+import { NOTION_ROWS } from '@/features/training/notionItems';
+import { INITIAL_TEST } from '@/features/assessment/data';
 
 // 노션 「주차별 계획 & 회의」 5주차(12/15) 결정을 운영자가 한곳에서 확인한다.
 // 사용자 화면과 같은 src/data 의 값을 읽으므로, 값을 바꾸면 두 화면이 함께 바뀐다.
 
 const KIND_LABEL: Record<ItemKind, string> = { room: '공간 꾸미기', wear: '캐릭터 꾸미기' };
+const AREA_LABEL = { A: '의미기억', B: '일화기억', C: '작업기억', D: '시공간', E: '언어유창성' } as const;
 
 export function Rules() {
   return (
     <div className="admin-content">
       <div className="admin-heading"><h1>운영 기준</h1></div>
-      <p className="admin-muted">5주차 회의(12/15)에서 정한 기준이에요. 사용자 웹이 같은 값을 써요.</p>
+      <p className="admin-muted">5주차(12/15)·6주차(12/18) 회의에서 정한 기준이에요. 사용자 웹이 같은 값을 써요.</p>
 
       <div className="admin-grid">
         <section className="admin-panel">
@@ -57,6 +61,33 @@ export function Rules() {
             <li>훈련: 같은 영역·단계를 지난번보다 빨리 풀면 +{TRAINING.faster}p</li>
           </ul>
           <p className="admin-muted">포인트와 꾸미기는 사용자 기기의 계정에만 저장해서 서버로 보내지 않아요.</p>
+        </section>
+
+        <section className="admin-panel">
+          <h2>미션 · {MISSIONS.length}개</h2>
+          <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead><tr><th>주기</th><th>미션</th><th>목표</th><th>보상</th></tr></thead>
+            <tbody>
+              {MISSIONS.map((m) => (
+                <tr key={m.id}><td>{m.scope === 'daily' ? '매일' : '매주(월요일 시작)'}</td><td className="admin-wrap">{m.title}</td><td>{m.goal}번</td><td>+{m.reward}p</td></tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+          <p className="admin-muted">미션을 마치면 사용자가 미션 화면에서 보상을 받아요. 같은 기간에는 한 번만 받아요. 노션에 미션 목록이 없어 기본값으로 정했어요.</p>
+        </section>
+
+        <section className="admin-panel">
+          <h2>문항</h2>
+          <ul className="admin-rules">
+            <li>나의 기억력 찾기 처음 1회: 6주차 초기 테스트 설계 {INITIAL_TEST.length}문항 (영역마다 3문항)</li>
+            <li>훈련: 6주차 문항 샘플 {NOTION_ROWS.length.toLocaleString()}문항을 먼저 내고, 다 풀면 문항 틀로 만든 문항을 내요</li>
+            {(Object.keys(AREA_LABEL) as (keyof typeof AREA_LABEL)[]).map((a) => (
+              <li key={a}>{AREA_LABEL[a]}: {NOTION_ROWS.filter((r) => r[0] === a).length}문항</li>
+            ))}
+          </ul>
+          <p className="admin-muted">직접 쓰는 서술형과 그림이 있어야 풀 수 있는 시공간 문항은 아직 넣지 않았어요.</p>
         </section>
       </div>
 
