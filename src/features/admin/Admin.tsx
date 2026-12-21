@@ -7,6 +7,7 @@ import { Activity } from './Activity';
 import { Members } from './Members';
 import { Notices } from './Notices';
 import { Overview } from './Overview';
+import { Rules } from './Rules';
 import { Users } from './Users';
 import type { Client, PageProps } from './shared';
 import './admin.css';
@@ -18,6 +19,7 @@ const MENU: { path: string; label: string; Page: (props: PageProps) => JSX.Eleme
   { path: 'notices', label: '공지', Page: Notices },
   { path: 'admins', label: '관리자', Page: Members },
   { path: 'activity', label: '활동 기록', Page: Activity },
+  { path: 'rules', label: '운영 기준', Page: Rules },
 ];
 
 export function Admin() {

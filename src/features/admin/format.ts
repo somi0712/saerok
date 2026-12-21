@@ -1,6 +1,7 @@
 // 관리자 화면이 함께 쓰는 표시 규칙. 화면 없이 테스트할 수 있게 순수 함수로 둔다.
 import type { Announcement } from '@/data/announcements';
 import type { AdminUser } from '@/data/admins';
+import { LEVEL_BANDS, bandOf } from '@/data/rules';
 
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' });
 const dateTimeFmt = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -28,6 +29,18 @@ export function fromLocalInput(value: string): string | null {
   if (!value) return null;
   const time = new Date(value).getTime();
   return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/** 단계 표시: '5 · 중급' */
+export const levelLabel = (level: number | null) => (level == null ? '-' : `${level} · ${bandOf(level).name}`);
+
+/** 단계별 인원 → 구간별 인원 (입문 · 중급 · 고난도) */
+export function bandCounts(levels: Record<string, number>) {
+  return LEVEL_BANDS.map((b) => ({
+    name: b.name,
+    range: `${b.from}–${b.to}`,
+    n: Object.entries(levels).filter(([l]) => Number(l) >= b.from && Number(l) <= b.to).reduce((s, [, n]) => s + n, 0),
+  }));
 }
 
 export type UserStatus = 'pending' | 'active' | 'suspended';
