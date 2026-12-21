@@ -15,7 +15,8 @@ export function Rules() {
       <div className="admin-grid">
         <section className="admin-panel">
           <h2>레벨 구간</h2>
-          <table className="admin-table">
+          <div className="admin-table-wrap">
+          <table className="admin-table admin-bands-table">
             <thead><tr><th>구간</th><th>단계</th><th>설명</th></tr></thead>
             <tbody>
               {LEVEL_BANDS.map((b) => (
@@ -23,6 +24,7 @@ export function Rules() {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="admin-muted">나의 기억력 찾기(기초 테스트) 결과로 입문은 1–3단계, 일반 성인은 4–{MAX_START_LEVEL}단계에서 시작해요. 그 위는 훈련으로 올라가요.</p>
         </section>
 
