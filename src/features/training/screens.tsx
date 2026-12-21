@@ -228,7 +228,7 @@ function LessonRun({ area, level, current, limit, weak, onRestart }: { area: Mod
     setPhase('done');
   };
 
-  const label = area === 'mix' ? '맞춤 훈련' : MODULES[area];
+  const label = area === 'mix' ? '맞춤 연습' : MODULES[area];
 
   if (phase === 'done') {
     const outs = slots.current;
