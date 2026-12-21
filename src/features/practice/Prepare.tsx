@@ -136,7 +136,7 @@ export function Prepare() {
         <strong>다른 연습</strong>
         <Link to={P.check} className="card pr-link">
           <span className="pr-ico" aria-hidden="true">A–E</span>
-          <span><strong>정밀 기억력 테스트</strong><span>다섯 영역을 살펴봐요</span></span>
+          <span><strong>나의 기억력 찾기</strong><span>다섯 영역을 살펴봐요</span></span>
           <span className="pr-chev"><Icon name="next" /></span>
         </Link>
         <Link to={P.training} className="card pr-link">

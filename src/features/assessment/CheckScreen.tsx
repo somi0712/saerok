@@ -7,7 +7,8 @@ import { getAccount, useAccount } from '@/store/account';
 import { clearGuestPreview, finishGuestTest, setGuestAssessment } from '@/store/guestTrial';
 import { loginLink } from '@/features/account/routes';
 import { MODULES, MODULE_IDS, RECALL_WORDS, pickTest } from './data';
-import { T_M, areaScores, levelOf, totalOf, type Answer } from './scoring';
+import { T_M, areaScores, totalOf, type Answer } from './scoring';
+import { startLevelOf } from '@/data/rules';
 import './assessment.css';
 
 // 이 기기에서 이미 본 테스트 문항 — 다음 테스트(2주 뒤 중간 점검 등)는 같은 영역의 새 문항부터 낸다
@@ -42,7 +43,7 @@ function complete(answers: Answer[]) {
     }),
   ) as Assessment['modules'];
   const at = new Date().toISOString();
-  const assessment: Assessment = { id: uid(), at, score, level: levelOf(score), modules };
+  const assessment: Assessment = { id: uid(), at, score, level: startLevelOf(score), modules };
   const session: PracticeSession = {
     id: uid(), at, task: 'check',
     correct: answers.filter((a) => a.correct).length, total: answers.length,
@@ -85,16 +86,16 @@ export function CheckScreen() {
 
   if (phase === 'intro') {
     return (
-      <Screen title="정밀 기억력 테스트" back footer={<Button onClick={() => setPhase('memorize')}>시작할게요</Button>}>
+      <Screen title="나의 기억력 찾기" back footer={<Button onClick={() => setPhase('memorize')}>시작할게요</Button>}>
         <span className="demo-badge">데모 · 진단 도구가 아니에요</span>
-        <h2 className="title">오늘의 기억력을 함께 살펴봐요</h2>
+        <h2 className="title">나의 기억력을 함께 찾아봐요</h2>
         <Card>
           {!userId && <p className="small">이 브라우저에서 로그인 없이 테스트 1회를 완료할 수 있어요. 결과를 저장하려면 로그인해 주세요.</p>}
           <p>다섯 가지 영역에서 짧은 질문 {questions.length}개를 드릴게요. 10분쯤 걸려요.</p>
           <ul className="as-modules">
             {MODULE_IDS.map((m) => <li key={m}><b>{m}</b> {MODULES[m]}</li>)}
           </ul>
-          <p className="small">정답보다 편안하게 푸는 게 더 중요해요. 15초가 지나면 힌트를 볼 수 있어요.</p>
+          <p className="small">정답보다 편안하게 푸는 게 더 중요해요. 15초가 지나면 힌트를 볼 수 있어요. 결과는 다른 사람과 비교하지 않고, 나에게 맞는 연습 단계만 알려 드려요.</p>
         </Card>
       </Screen>
     );
@@ -131,6 +132,7 @@ export function CheckScreen() {
     <Screen title={`${q.m} · ${MODULES[q.m]}`} back={P.home}>
       <Steps now={i + 1} total={questions.length} />
       <h2 className="title">{q.q}</h2>
+      {!picked && <div className="as-timer" key={q.id} aria-hidden="true"><i /></div>}
       {q.compass && (
         <div className="as-compass" role="img" aria-label="가운데 집, 위쪽 나무, 오른쪽 우체통, 아래쪽 자동차, 왼쪽 의자">
           <i /><span><Icon name="tree" size={32} /><small>북</small></span><i />
@@ -156,7 +158,7 @@ export function CheckScreen() {
       <div aria-live="polite">
         {hintReady && !picked && (
           <Card tone="mint">
-            <p>천천히 생각하셔도 괜찮아요.</p>
+            <p>조금 더 생각해 볼까요? 힌트도 있어요~</p>
             {hintShown ? <p className="as-hint"><Icon name="bulb" size={20} /> {q.h}</p> : <Button variant="secondary" onClick={() => setHintShown(true)}>힌트 보기</Button>}
           </Card>
         )}

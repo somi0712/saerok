@@ -24,7 +24,7 @@
 .tr-progress { height: 12px; border-radius: 999px; background: var(--lavender-soft); overflow: hidden; }
 .tr-progress i { display: block; height: 100%; background: var(--primary); border-radius: inherit; transition: width .3s ease; }
 .tr-timer { height: 6px; border-radius: 999px; background: var(--lavender-soft); overflow: hidden; }
-.tr-timer i { display: block; height: 100%; background: var(--muted); animation: tr-time 15s linear forwards; }
+.tr-timer i { display: block; height: 100%; background: var(--muted); animation: tr-time var(--limit, 15s) linear forwards; }
 .tr-timer.over i { background: var(--line); }
 @keyframes tr-time { from { width: 100%; } to { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .tr-timer i { animation: none; width: 100%; } .tr-progress i { transition: none; } }

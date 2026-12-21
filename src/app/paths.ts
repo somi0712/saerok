@@ -34,9 +34,10 @@ export const P = {
   petPick: '/pet', //               25 펫 고르기
   petCare: '/pet/care', //          26 펫 돌보기
   petGrowth: '/pet/growth', //      27 펫 성장과 보상
+  petShop: '/pet/shop', //          포인트로 공간·캐릭터 꾸미기 (5주차 회의)
 
   // 노션 회의 결정 사항 (assessment)
-  check: '/check', //               정밀 기억력 테스트 A–E
+  check: '/check', //               나의 기억력 찾기 (기초 테스트) A–E
   checkResult: '/check/result', //  10단계 결과
   training: '/check/training', //   훈련하기: 맞춤 훈련 · 영역 선택
   trainingArea: '/check/training/area', // 영역별 레벨 1–10 (/check/training/area/B)

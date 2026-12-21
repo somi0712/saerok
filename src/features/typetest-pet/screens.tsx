@@ -8,6 +8,7 @@ import { finishGuestTest } from '@/store/guestTrial';
 import { loginLink } from '@/features/account/routes';
 import { typeProgress as progress } from './progress';
 import { EXAMPLE_ANSWERS, QUESTIONS, SEEDS_PER_SNACK, SNACKS_TO_GROW, daysTogether, feedPet, typeResultOf } from './logic';
+import { PetRoom } from './Shop';
 import './typetest-pet.css';
 
 const TITLE = '나의 기억 연습';
@@ -240,6 +241,7 @@ export function PetCare() {
   const nav = useNavigate();
   const pet = useApp((s) => s.pet);
   const days = useApp((s) => daysTogether(s.sessions));
+  const points = useApp((s) => s.rewards?.points ?? 0);
   if (!pet.kind) return <Navigate to={P.petPick} replace />;
   if (pet.grown) return <Navigate to={P.petGrowth} replace />;
   const canFeed = pet.seeds >= SEEDS_PER_SNACK;
@@ -253,6 +255,7 @@ export function PetCare() {
     <Screen title={TITLE} back
       footer={<>
         <Button onClick={feed} disabled={!canFeed}>{canFeed ? `씨앗 ${SEEDS_PER_SNACK}개로 간식 주기` : `씨앗 ${SEEDS_PER_SNACK}개가 모이면 간식을 줄 수 있어요`}</Button>
+        <Button variant="secondary" to={P.petShop}>포인트로 꾸미기</Button>
         <Button variant="secondary" to={P.learn}>오늘의 기억 연습하기</Button>
         <Button variant="ghost" to={P.petPick}>다른 펫 고르기</Button>
       </>}>
@@ -260,8 +263,8 @@ export function PetCare() {
       <h2 className="title">{PET_NAMES[pet.kind]}</h2>
       <Card tone="pet">
         <div className="tp-stage">
-          <PetArt kind={pet.kind} size={128} />
-          <span className="tp-pill">함께한 날 {days}일</span>
+          <PetRoom />
+          <span className="tp-pill">함께한 날 {days}일 · 포인트 {points}p</span>
           <Seeds n={pet.seeds} />
           <span className="small tp-count">간식 {pet.snacks} / {SNACKS_TO_GROW} · 다 모으면 한 뼘 자라요</span>
         </div>
@@ -278,7 +281,8 @@ export function PetGrowth() {
   return (
     <Screen title={TITLE} back
       footer={<>
-        <Button to={P.plan}>생활 목표와 계획 보기</Button>
+        <Button to={P.petShop}>포인트로 꾸미기</Button>
+        <Button variant="secondary" to={P.plan}>생활 목표와 계획 보기</Button>
         <Button variant="secondary" to={P.home}>홈으로 돌아가기</Button>
       </>}>
       <Tag>펫 성장 · 보상</Tag>
@@ -286,7 +290,7 @@ export function PetGrowth() {
       <p className="sub">정답보다 함께해 본 순간을 모아요.</p>
       <Card tone="pet">
         <div className="tp-stage">
-          <PetArt kind={pet.kind} size={pet.grown ? 136 : 120} />
+          <PetRoom size={pet.grown ? 136 : 120} />
           <span className="tp-pill">{pet.grown ? 'Lv.2 · 함께 자라는 중' : `Lv.1 · 간식 ${pet.snacks} / ${SNACKS_TO_GROW}`}</span>
           <strong className="tp-name">{PET_NAMES[pet.kind]}</strong>
         </div>

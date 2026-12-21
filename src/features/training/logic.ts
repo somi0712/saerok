@@ -1,11 +1,15 @@
 import type { Assessment, ModuleId } from '@/store/state';
 import { createPersisted } from '@/store/state';
-import { levelOf } from '@/features/assessment/scoring';
+import { avgSecondsOf, startLevelOf, trainingLimitOf } from '@/data/rules';
 import { areasOf, weakOf } from '@/features/assessment/LevelScreens';
 import { itemsFor, shuffle, type Item } from './bank';
 
 export const AREAS: ModuleId[] = ['A', 'B', 'C', 'D', 'E'];
-export const TIME_LIMIT = 15; // 초. 안내(기억하기)가 끝나고 답할 수 있게 된 때부터 잰다.
+/**
+ * 훈련 제한 시간(초) — 5주차(12/15): 기초 테스트 평균 응답 시간 + 3초, 10–30초로 보정. 테스트 전에는 15초.
+ * 안내(기억하기)가 끝나고 답할 수 있게 된 때부터 잰다.
+ */
+export const limitFor = (last: Assessment | undefined) => trainingLimitOf(avgSecondsOf(last?.modules));
 
 /**
  * 맞춤 훈련 영역 배치 (A안, 하나로 통일한 규칙)
@@ -24,10 +28,10 @@ export function allocate(n: number, weak: ModuleId[], r: () => number = Math.ran
   return [...maint, ...middle];
 }
 
-/** 시작 레벨: 저장된 영역 레벨 → 테스트의 영역 점수로 제안 → 1단계 */
+/** 시작 레벨: 저장된 영역 레벨 → 테스트의 영역 점수로 제안(입문 1–3 · 일반 4–6) → 1단계 */
 export function areaLevels(saved: Partial<Record<ModuleId, number>> | undefined, last: Assessment | undefined): Record<ModuleId, number> {
   const scores = last ? areasOf(last) : undefined;
-  return Object.fromEntries(AREAS.map((m) => [m, saved?.[m] ?? (scores ? levelOf(scores[m]) : 1)])) as Record<ModuleId, number>;
+  return Object.fromEntries(AREAS.map((m) => [m, saved?.[m] ?? (scores ? startLevelOf(scores[m]) : 1)])) as Record<ModuleId, number>;
 }
 
 export const weakFor = (last: Assessment | undefined): ModuleId[] => (last ? weakOf(last) : ['B', 'C']);
@@ -48,8 +52,13 @@ export function markSolved(ids: string[]) {
   solved.set((s) => ({ ids: [...new Set([...s.ids, ...ids])].slice(-2000) }));
 }
 
-/** 한 문항의 결과: 15초 안에 정답 / 힌트·시간 초과 뒤 정답 / 건너뜀 */
+/** 한 문항의 결과: 제한 시간 안에 정답 / 힌트·시간 초과 뒤 정답 / 건너뜀 */
 export type Outcome = 'perfect' | 'assisted' | 'skipped';
 
-/** 세트를 마치면 칸마다 마지막 결과가 남는다. 모든 칸이 15초 안 정답이면 다음 레벨로. */
+/** 세트를 마치면 칸마다 마지막 결과가 남는다. 모든 칸이 제한 시간 안 정답이면 다음 레벨로. */
 export const levelsUp = (slots: Outcome[]) => slots.length > 0 && slots.every((o) => o === 'perfect');
+
+/** 같은 영역·단계의 지난 세트보다 평균 응답이 빨라졌는지 (훈련 달성 속도 증가 포인트) */
+export function fasterThanBefore(prev: { seconds?: number } | undefined, seconds: number) {
+  return prev?.seconds != null && seconds > 0 && seconds < prev.seconds;
+}

@@ -56,3 +56,22 @@
   .tp-pets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tp-pets .tp-pet { grid-template-columns: 1fr; }
 }
+
+/* 포인트 꾸미기 (5주차 회의 · 6주차 아이템 그림) */
+.tp-room { display: grid; justify-items: center; gap: var(--sp-3); width: 100%; }
+.tp-room-pet { position: relative; display: inline-grid; place-items: center; }
+.tp-room-worn { position: absolute; right: -36px; top: 0; display: grid; gap: 2px; }
+.tp-room-worn img, .tp-room-things img { object-fit: contain; }
+.tp-room-things { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); padding: var(--sp-3);
+  border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 70%, transparent); max-width: 100%; }
+.tp-points { text-align: center; margin-top: var(--sp-3); }
+.tp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.tp-tabs button { min-height: 52px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface);
+  font: inherit; font-weight: var(--w-bold); color: var(--ink); cursor: pointer; }
+.tp-tabs button[aria-selected='true'] { border-color: var(--primary); background: var(--lavender-soft); }
+.tp-tabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.tp-shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+.tp-item { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; }
+.tp-item img { object-fit: contain; }
+.tp-item.on { outline: 3px solid var(--primary); }
+.tp-item .btn { width: 100%; }

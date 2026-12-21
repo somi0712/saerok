@@ -8,6 +8,7 @@ import { Button, Card, Screen, toast } from '@/design/ui';
 import { app, useApp, type Assessment } from '@/store/state';
 import { LEVELS, MODULES, MODULE_IDS, type LevelPlan } from './data';
 import { courseOf, weakAreas } from './scoring';
+import { bandOf, startLevelOf } from '@/data/rules';
 import { Radar } from './Radar';
 import './assessment.css';
 
@@ -19,19 +20,22 @@ export const areasOf = (a: Assessment) => Object.fromEntries(MODULE_IDS.map((m) 
 
 export const weakOf = (a: Assessment) => weakAreas(areasOf(a));
 
+/** 영역별 단계 — 원점수는 내부 계산에만 쓰고 화면에는 단계만 보여 준다 (5주차 회의) */
+export const areaLevelsOf = (a: Assessment) => Object.fromEntries(MODULE_IDS.map((m) => [m, startLevelOf(areasOf(a)[m])])) as Record<(typeof MODULE_IDS)[number], number>;
+
 function AreaBars({ a }: { a: Assessment }) {
-  const areas = areasOf(a);
+  const levels = areaLevelsOf(a);
   const weak = weakOf(a);
   return (
     <Card>
-      <span className="eyebrow">영역별 결과</span>
-      <div className="as-radar"><Radar scores={areas} /></div>
+      <span className="eyebrow">영역별 시작 단계</span>
+      <div className="as-radar"><Radar levels={levels} /></div>
       <ul className="as-bars">
         {MODULE_IDS.map((m) => (
           <li key={m} className={weak.includes(m) ? 'weak' : undefined}>
-            <span>{MODULES[m]}{weak.includes(m) && <small> · 더 연습해요</small>}</span>
-            <span className="as-bar" aria-hidden="true"><i style={{ width: `${areas[m]}%` }} /></span>
-            <b>{areas[m]}점</b>
+            <span>{MODULES[m]}{weak.includes(m) && <small> · 집중해서 키울 영역</small>}</span>
+            <span className="as-bar" aria-hidden="true"><i style={{ width: `${levels[m] * 10}%` }} /></span>
+            <b>{levels[m]}단계</b>
           </li>
         ))}
       </ul>
@@ -43,9 +47,9 @@ function CourseCard({ level }: { level: number }) {
   const c = courseOf(level);
   return (
     <Card tone="mint">
-      <span className="eyebrow">추천 코스 · {level}단계</span>
+      <span className="eyebrow">추천 코스 · {level}단계 · {bandOf(level).name}</span>
       <p><b>한 번에 {c.questions}문항</b> · {c.minutes} · {c.freq}</p>
-      <p className="small">난이도 {c.difficulty}. 더 연습할 두 영역 문제를 먼저, 나머지 영역도 조금씩 섞어 드려요.</p>
+      <p className="small">{bandOf(level).desc} 집중해서 키울 두 영역 문제를 먼저, 나머지 영역도 조금씩 섞어 드려요.</p>
     </Card>
   );
 }
@@ -73,8 +77,8 @@ function Plan({ plan }: { plan: LevelPlan }) {
 
 function NoAssessment({ title }: { title: string }) {
   return (
-    <Screen title={title} back={P.home} footer={<Button to={P.check}>기억력 테스트 시작하기</Button>}>
-      <h2 className="title">먼저 오늘의 기억력을 살펴볼까요?</h2>
+    <Screen title={title} back={P.home} footer={<Button to={P.check}>나의 기억력 찾기 시작하기</Button>}>
+      <h2 className="title">먼저 나의 기억력을 찾아볼까요?</h2>
       <p className="sub">질문 16개에 답하면 나에게 맞는 훈련 단계를 알려 드려요. 10분쯤 걸려요.</p>
     </Screen>
   );
@@ -110,7 +114,7 @@ export function ResultScreen() {
     </>}>
       <span className="demo-badge">데모 · 진단 결과가 아니에요</span>
       <Card tone="lavender">
-        <div className="as-level"><b>{last.level}</b><span>단계 <small>/ 10 · {last.score}점</small></span></div>
+        <div className="as-level"><b>{last.level}</b><span>단계 <small>/ 10 · {bandOf(last.level).name}</small></span></div>
         <Ladder level={last.level} />
         <p>{plan.desc}</p>
       </Card>
@@ -124,7 +128,7 @@ export function ResultScreen() {
           <Button variant="ghost" to={P.family}>보호자 연락처 적기</Button>
         </Card>
       )}
-      <p className="small">점수는 연습 방법을 고르는 데만 써요. 건강 상태를 판단하지 않아요.</p>
+      <p className="small">단계는 연습 방법을 고르는 데만 써요. 다른 사람과 비교하지 않고, 건강 상태를 판단하지 않아요.</p>
     </Screen>
   );
 }
