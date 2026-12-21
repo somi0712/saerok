@@ -6,7 +6,7 @@ import { app, createPersisted, uid, type Assessment, type ModuleId, type Practic
 import { getAccount, useAccount } from '@/store/account';
 import { clearGuestPreview, finishGuestTest, setGuestAssessment } from '@/store/guestTrial';
 import { loginLink } from '@/features/account/routes';
-import { MODULES, MODULE_IDS, RECALL_WORDS, pickTest } from './data';
+import { MODULES, MODULE_IDS, RECALL_QUESTION, RECALL_WORDS, pickTest } from './data';
 import { T_M, areaScores, totalOf, type Answer } from './scoring';
 import { startLevelOf } from '@/data/rules';
 import './assessment.css';
@@ -64,8 +64,11 @@ export function CheckScreen() {
   const nav = useNavigate();
   const { userId } = useAccount();
   const questions = useMemo(() => pickTest(seenTest.get().ids).map((q) => ({ ...q, options: shuffle([q.a, ...q.o]) })), []);
+  const recall = questions.some((q) => q.id === RECALL_QUESTION.id);
   const [phase, setPhase] = useState<'intro' | 'memorize' | 'ask'>('intro');
   const [i, setI] = useState(0);
+  const [memoDone, setMemoDone] = useState(false);
+  const showMemo = phase === 'ask' && !!questions[i]?.memo && !memoDone;
   const [hintReady, setHintReady] = useState(false);
   const [hintShown, setHintShown] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -75,18 +78,18 @@ export function CheckScreen() {
   useEffect(() => () => clearTimeout(advance.current), []);
 
   useEffect(() => {
-    if (phase !== 'ask') return;
+    if (phase !== 'ask' || showMemo) return;
     started.current = performance.now();
     setHintReady(false);
     setHintShown(false);
     setPicked(null);
     const t = setTimeout(() => setHintReady(true), HINT_DELAY);
     return () => clearTimeout(t);
-  }, [phase, i]);
+  }, [phase, i, showMemo]);
 
   if (phase === 'intro') {
     return (
-      <Screen title="나의 기억력 찾기" back footer={<Button onClick={() => setPhase('memorize')}>시작할게요</Button>}>
+      <Screen title="나의 기억력 찾기" back footer={<Button onClick={() => setPhase(recall ? 'memorize' : 'ask')}>시작할게요</Button>}>
         <span className="demo-badge">데모 · 진단 도구가 아니에요</span>
         <h2 className="title">나의 기억력을 함께 찾아봐요</h2>
         <Card>
@@ -115,6 +118,16 @@ export function CheckScreen() {
   }
 
   const q = questions[i];
+  if (showMemo) {
+    return (
+      <Screen title={`${q.m} · ${MODULES[q.m]}`} back={P.home} footer={<Button onClick={() => setMemoDone(true)}>기억했어요 · 문제 보기</Button>}>
+        <Steps now={i + 1} total={questions.length} />
+        <h2 className="title">잘 보고 기억해 주세요</h2>
+        <Card tone="lavender"><p className="as-memo">{q.memo}</p></Card>
+        <p className="small">문제가 나오면 이 내용은 사라져요.</p>
+      </Screen>
+    );
+  }
   const choose = (value: string) => {
     if (picked || answers.current.length > i) return;
     setPicked(value);
@@ -122,7 +135,7 @@ export function CheckScreen() {
     const last = i + 1 >= questions.length;
     toast(last ? '마지막까지 함께해 주셔서 고마워요.' : '고마워요, 다음 질문으로 갈게요.');
     advance.current = setTimeout(() => {
-      if (!last) return setI(i + 1);
+      if (!last) { setMemoDone(false); return setI(i + 1); }
       seenTest.set((s) => ({ ids: [...new Set([...s.ids, ...questions.map((x) => x.id)])] }));
       nav(complete(answers.current) ? P.checkResult : loginLink(P.check), { replace: true });
     }, 700);

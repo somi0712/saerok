@@ -72,7 +72,7 @@ export interface AppState {
   assessments: Assessment[];
   attendance: string[];
   /** 포인트와 꾸미기 아이템 (5주차 회의) — 이 기기의 계정에만 저장 */
-  rewards: { points: number; owned: string[]; worn: string[]; placed: string[]; log: { at: string; n: number; why: string }[] };
+  rewards: { points: number; owned: string[]; worn: string[]; placed: string[]; log: { at: string; n: number; why: string }[]; claims?: string[] }; // claims: 받은 미션 보상 (미션 id:기간 첫날)
   training?: { level: number; accepted: boolean; at: string; areas?: Partial<Record<ModuleId, number>> }; // areas: 영역별 훈련 레벨
   diary: DiaryEntry[];
   letters: Letter[];

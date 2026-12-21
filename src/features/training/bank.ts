@@ -1,4 +1,5 @@
 import type { ModuleId } from '@/store/state';
+import { NOTION_ROWS } from './notionItems';
 
 // 훈련 문항은행 — 노션 「정보 구조」(A안 공모전 시연): 10레벨 × 레벨당 최소 50문항, 테스트 문항과 따로 관리.
 // 영역마다 레벨에 따라 길이·단계 수가 늘어나는 문항 틀에서 문항을 만든다. 같은 시드는 늘 같은 문항을 만든다.
@@ -10,10 +11,13 @@ export interface Item {
   area: ModuleId;
   level: number;
   memo?: string; // 먼저 보고 기억할 내용. 이 단계가 끝난 뒤부터 15초를 잰다.
+  ctx?: string; // 질문과 함께 계속 보여 줄 제시문 (빈칸 문장, 사자성어 등)
   q: string;
   a: string;
   o: string[]; // 다른 보기 3개
   h: string;
+  fb?: string; // 답한 뒤 보여 줄 해설
+  src?: 'notion'; // 노션 6주차 문항 샘플에서 가져온 문항
 }
 type Draft = Omit<Item, 'id' | 'area' | 'level'>;
 type Rand = () => number;
@@ -310,7 +314,16 @@ export function difficultyOf(level: number, r: Rand = Math.random): number {
 export const PER_LEVEL = 60;
 const cache = new Map<string, Item[]>();
 
-/** 영역·레벨별 문항 (중복 없이 PER_LEVEL개) */
+/** 노션 6주차 문항 샘플(팀이 직접 쓴 문항) — 영역·레벨별 */
+export function authoredFor(area: ModuleId, level: number): Item[] {
+  return NOTION_ROWS.filter((r) => r[0] === area && r[1] === level).map((r, k) => ({
+    id: `N${area}${level}-${k}`, area, level,
+    ...(r[2] ? { ctx: r[2] } : {}), ...(r[3] ? { memo: r[3] } : {}),
+    q: r[4], a: r[5], o: r[6], h: r[7], ...(r[8] ? { fb: r[8] } : {}), src: 'notion' as const,
+  }));
+}
+
+/** 영역·레벨별 문항: 노션 문항 + 문항 틀로 만든 문항(중복 없이 PER_LEVEL개) */
 export function itemsFor(area: ModuleId, level: number): Item[] {
   const key = area + level;
   const hit = cache.get(key);
@@ -325,6 +338,7 @@ export function itemsFor(area: ModuleId, level: number): Item[] {
     seen.add(sig);
     items.push({ ...d, id: `${area}${level}-${items.length}`, area, level });
   }
-  cache.set(key, items);
-  return items;
+  const all = [...authoredFor(area, level), ...items];
+  cache.set(key, all);
+  return all;
 }

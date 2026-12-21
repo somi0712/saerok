@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { actionLabel, errorText, fromLocalInput, noticeStatus, toLocalInput, userStatus } from './format';
+import { actionLabel, bandCounts, errorText, fromLocalInput, levelLabel, noticeStatus, toLocalInput, userStatus } from './format';
+
+describe('5주차 회의: 레벨 구간 표시', () => {
+  it('단계 옆에 구간 이름', () => {
+    expect(levelLabel(null)).toBe('-');
+    expect(levelLabel(2)).toBe('2 · 입문');
+    expect(levelLabel(5)).toBe('5 · 중급');
+    expect(levelLabel(9)).toBe('9 · 고난도');
+  });
+  it('단계별 인원을 구간별로 묶음', () => {
+    expect(bandCounts({ '1': 2, '3': 1, '4': 5, '7': 1, '10': 3 }).map((b) => b.n)).toEqual([3, 6, 3]);
+  });
+});
 
 describe('관리자 표시 규칙', () => {
   const now = Date.parse('2026-11-27T12:00:00Z');

@@ -30,3 +30,13 @@
 @media (max-width: 480px) {
   .mission-layout .card { padding: var(--sp-4); }
 }
+.mission-list { display: grid; gap: var(--sp-2); }
+.mission-list + .mission-list { margin-top: var(--sp-4); }
+.mission-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.mission-item > div { flex: 1; min-width: 0; }
+.mission-item .btn, .mission-item a { flex: none; width: auto; }
+.mission-title { font-weight: var(--w-medium); }
+.mission-bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.08); overflow: hidden; margin: var(--sp-1) 0; }
+.mission-bar i { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+.mission-item[data-status='claimed'] .mission-bar i { opacity: 0.5; }
+.mission-done { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.9em; }

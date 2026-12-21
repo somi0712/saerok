@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULE_IDS, PER_AREA, RECALL_QUESTION, pickTest, testBank } from './data';
+import { INITIAL_TEST, MODULE_IDS, PER_AREA, RECALL_QUESTION, pickTest, testBank } from './data';
 
 const today = new Date('2026-11-27T10:00:00'); // 금요일, 가을
 
@@ -23,16 +23,29 @@ describe('기초 테스트 문항은행 (5영역 × 10문항)', () => {
   });
 });
 
+describe('초기 테스트 (6주차 설계 15문항)', () => {
+  it('영역마다 3문항, 보기 4개가 겹치지 않고 힌트·해설이 있음', () => {
+    expect(INITIAL_TEST).toHaveLength(15);
+    for (const m of MODULE_IDS) expect(INITIAL_TEST.filter((q) => q.m === m)).toHaveLength(3);
+    for (const q of INITIAL_TEST) {
+      expect(new Set([q.a, ...q.o]).size, q.id).toBe(4);
+      expect(q.h && q.fb, q.id).toBeTruthy();
+    }
+  });
+  it('처음 보는 테스트는 초기 테스트 15문항', () => expect(pickTest([], today).map((q) => q.id)).toEqual(INITIAL_TEST.map((q) => q.id)));
+});
+
 describe('pickTest', () => {
+  const once = INITIAL_TEST.map((q) => q.id);
   it('영역마다 3문항 + 마지막 회상 = 16문항', () => {
-    const t = pickTest([], today);
+    const t = pickTest(once, today);
     expect(t).toHaveLength(MODULE_IDS.length * PER_AREA + 1);
     for (const m of MODULE_IDS) expect(t.slice(0, -1).filter((q) => q.m === m)).toHaveLength(PER_AREA);
     expect(t.at(-1)!.id).toBe('B-recall');
   });
   it('이미 본 문항보다 새 문항을 먼저 냄', () => {
-    const first = pickTest([], today).map((q) => q.id);
-    const second = pickTest(first, today).map((q) => q.id).filter((id) => id !== 'B-recall');
+    const first = pickTest(once, today).map((q) => q.id);
+    const second = pickTest([...once, ...first], today).map((q) => q.id).filter((id) => id !== 'B-recall');
     expect(second.some((id) => first.includes(id))).toBe(false);
   });
 });

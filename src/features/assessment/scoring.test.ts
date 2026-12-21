@@ -16,11 +16,13 @@ describe('speedOf', () => {
   it('5초와 15초 사이는 직선', () => expect(speedOf(10)).toBeCloseTo(0.5));
 });
 
-describe('areaScore / scoreOf (A안)', () => {
+describe('areaScore / scoreOf (6주차 초기 테스트 설계: 자립도 70% + 속도 30%)', () => {
   it('0초로 기록돼도 100점을 넘지 않음', () => expect(areaScore([{ m: 'A', correct: true, seconds: 0, hint: false }])).toBe(100));
   it('모두 맞히고 빠르고 힌트 없음 → 100', () => expect(scoreOf(all(15, { correct: true, seconds: 3, hint: false }))).toBe(100));
   it('모두 틀림 → 0', () => expect(scoreOf(all(15, { correct: false, seconds: 3, hint: false }))).toBe(0));
-  it('맞혔지만 제한 시간을 넘기고 힌트 사용 → 69 (60 + 0 + 9)', () => expect(scoreOf(all(15, { correct: true, seconds: 20, hint: true }))).toBe(69));
+  it('맞혔지만 제한 시간을 넘기고 힌트 사용 → 42 (0.7×0.6 + 0.3×0)', () => expect(scoreOf(all(15, { correct: true, seconds: 20, hint: true }))).toBe(42));
+  it('힌트 없이 15초가 지난 뒤 정답도 자립도 0.6', () => expect(scoreOf(all(15, { correct: true, seconds: 16, hint: false }))).toBe(42));
+  it('힌트 없이 10초에 정답 → 85 (0.7 + 0.3×0.5)', () => expect(scoreOf(all(15, { correct: true, seconds: 10, hint: false }))).toBe(85));
   it('문항이 없으면 0', () => expect(scoreOf([])).toBe(0));
 });
 

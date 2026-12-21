@@ -17,30 +17,34 @@ if (!(T_M > T_O)) throw new Error('제한 시간은 적정 시간보다 길어�
 /** 속도 점수 = 1 − (T_a − T_o)/(T_m − T_o), 0~1로 제한. 적정 시간 안이면 1, 제한 시간을 넘으면 0. */
 export const speedOf = (seconds: number) => Math.min(1, Math.max(0, 1 - (seconds - T_O) / (T_M - T_O)));
 
-/** 자립도: 힌트 없이 정답 1.0 · 힌트 보고 정답 0.6 · 오답 0 */
-export const autonomyOf = (a: Answer) => (!a.correct ? 0 : a.hint ? 0.6 : 1);
+/** 자립도 (6주차 「초기 테스트 설계」): 힌트 없이 15초 안에 정답 1.0 · 힌트를 보거나 15초가 지난 뒤 정답 0.6 · 오답·건너뜀 0 */
+export const autonomyOf = (a: Answer) => (!a.correct ? 0 : a.hint || a.seconds > T_M ? 0.6 : 1);
 
-/** 영역 점수 S_i = (정답률×0.6 + 속도×0.25 + 자립도×0.15)×100. 속도는 맞힌 문항에만 준다. */
+/** 문항 점수 = 자립도 70% + 속도 30%. 속도는 맞힌 문항에만 준다. */
+export const itemScore = (a: Answer) => 0.7 * autonomyOf(a) + 0.3 * (a.correct ? speedOf(a.seconds) : 0);
+
+/** 영역 점수 = 그 영역 문항 점수의 평균 × 100 */
 export function areaScore(answers: Answer[]): number {
   if (!answers.length) return 0;
-  const avg = (f: (a: Answer) => number) => answers.reduce((s, a) => s + f(a), 0) / answers.length;
-  const acc = avg((a) => (a.correct ? 1 : 0));
-  const speed = avg((a) => (a.correct ? speedOf(a.seconds) : 0));
-  return Math.round((acc * 0.6 + speed * 0.25 + avg(autonomyOf) * 0.15) * 100);
+  return Math.round((answers.reduce((s, a) => s + itemScore(a), 0) / answers.length) * 100);
 }
 
-/** 종합 점수 가중치 — 일화기억·작업기억에 더 무게를 둔다 (합 1) */
+/** 영역 가중치 — 취약 영역이 같은 점수일 때 일화기억·작업기억을 먼저 고른다 (합 1) */
 export const WEIGHTS: Record<ModuleId, number> = { A: 0.15, B: 0.3, C: 0.25, D: 0.15, E: 0.15 };
 
 export function areaScores(answers: Answer[]): Record<ModuleId, number> {
   return Object.fromEntries((Object.keys(WEIGHTS) as ModuleId[]).map((m) => [m, areaScore(answers.filter((a) => a.m === m))])) as Record<ModuleId, number>;
 }
 
-/** S_t = Σ 가중치 × S_i */
-export const totalOf = (areas: Record<ModuleId, number>) =>
-  Math.round((Object.keys(WEIGHTS) as ModuleId[]).reduce((s, m) => s + WEIGHTS[m] * areas[m], 0));
+/** 영역 점수의 평균 (문항 수가 영역마다 같으면 전체 문항 점수의 평균과 같다) */
+export const totalOf = (areas: Record<ModuleId, number>) => {
+  const ids = Object.keys(WEIGHTS) as ModuleId[];
+  return Math.round(ids.reduce((s, m) => s + areas[m], 0) / ids.length);
+};
 
-export const scoreOf = (answers: Answer[]) => (answers.length ? totalOf(areaScores(answers)) : 0);
+/** 최종 점수 = 15문항 문항 점수의 평균 × 100 */
+export const scoreOf = (answers: Answer[]) =>
+  answers.length ? Math.round((answers.reduce((s, a) => s + itemScore(a), 0) / answers.length) * 100) : 0;
 
 /** L_t = ⌈S_t/10⌉, 0점은 1단계 */
 export const levelOf = (score: number) => Math.min(10, Math.max(1, Math.ceil(score / 10)));

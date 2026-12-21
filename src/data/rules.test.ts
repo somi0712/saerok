@@ -10,9 +10,15 @@ describe('5주차 회의: 레벨 구간', () => {
   });
   it('시작 단계는 입문 1–3, 일반 성인 4–6', () => {
     expect(startLevelOf(0)).toBe(1);
-    expect(startLevelOf(59)).toBe(3);
-    expect(startLevelOf(60)).toBe(4);
-    expect(startLevelOf(100)).toBe(6);
+    expect(startLevelOf(34)).toBe(1);
+    expect(startLevelOf(35)).toBe(2);
+    expect(startLevelOf(54)).toBe(2);
+    expect(startLevelOf(55)).toBe(3);
+    expect(startLevelOf(74)).toBe(4);
+    expect(startLevelOf(75)).toBe(5);
+    expect(startLevelOf(89)).toBe(7);
+    expect(startLevelOf(90)).toBe(8);
+    expect(startLevelOf(100)).toBe(10);
   });
 });
 
