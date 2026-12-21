@@ -39,12 +39,13 @@ export const weakFor = (last: Assessment | undefined): ModuleId[] => (last ? wea
 // 이미 푼 문항 — 같은 레벨에서도 아직 풀지 않은 문항부터 낸다 (기기별 기록)
 const solved = createPersisted<{ ids: string[] }>('saerok-training-seen', { ids: [] });
 
-/** 영역·레벨에서 아직 풀지 않은 문항 하나. 다 풀었으면 지금 세트에 없는 문항 중에서 고른다. */
+/** 영역·레벨에서 아직 풀지 않은 문항 하나. 노션 문항을 먼저 내고, 다 풀었으면 지금 세트에 없는 문항 중에서 고른다. */
 export function draw(area: ModuleId, level: number, avoid: Set<string>, r: () => number = Math.random): Item {
   const bank = itemsFor(area, level).filter((it) => !avoid.has(it.id));
   const seen = new Set(solved.get().ids);
   const fresh = bank.filter((it) => !seen.has(it.id));
-  const pool = fresh.length ? fresh : bank;
+  const authored = fresh.filter((it) => it.src === 'notion');
+  const pool = authored.length ? authored : fresh.length ? fresh : bank;
   return pool[Math.floor(r() * pool.length)];
 }
 

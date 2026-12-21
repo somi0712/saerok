@@ -43,6 +43,7 @@ export default function QuickTest() {
           <Button onClick={() => setSeenMemo(true)}>기억했어요 · 문제 보기</Button>
         </>
       ) : <>
+      {it.ctx && <Card tone="lavender"><p className="tr-ctx">{it.ctx}</p></Card>}
       <h2 className="title">{it.q}</h2>
       <div className={`tr-options${it.options.some((o) => o.length > 10) ? ' wide' : ''}`} role="group" aria-label="보기">
         {it.options.map((o) => (
@@ -52,6 +53,7 @@ export default function QuickTest() {
       {picked && (
         <Card tone={picked === it.a ? 'mint' : 'lavender'}>
           <strong>{picked === it.a ? '맞았어요!' : `괜찮아요. 정답: ${it.a}`}</strong>
+          {it.fb && <p className="tr-fb">{it.fb}</p>}
           <Button onClick={() => { setI(i + 1); setPicked(null); setSeenMemo(false); }}>{i + 1 < items.length ? '다음 문제' : '결과 보기'}</Button>
         </Card>
       )}

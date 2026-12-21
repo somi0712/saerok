@@ -69,3 +69,4 @@
 .as-timer i { display: block; height: 100%; background: var(--muted); animation: as-time 15s linear forwards; }
 @keyframes as-time { from { width: 100%; } to { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .as-timer i { animation: none; width: 100%; } }
+.as-memo { white-space: pre-line; font-size: calc(var(--fs) + 4px); line-height: 1.6; font-weight: var(--w-medium); }
