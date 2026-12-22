@@ -17,6 +17,9 @@ export interface PracticeSession {
   strategy?: string; // 사용한 전략 (예: 묶기)
   burden?: 'easy' | 'ok' | 'hard'; // 느낀 부담
   minutes?: number;
+  seconds?: number; // 훈련 세트의 평균 응답 시간 (초) — 이 기기에만 남긴다
+  area?: string; // 훈련 세트의 영역 (A–E, mix)
+  level?: number; // 훈련 세트의 단계
 }
 
 export interface Assessment {
@@ -68,6 +71,8 @@ export interface AppState {
   plan: { days: string[]; goals: string[]; at?: string; history: { at: string; days: string[]; goals: string[] }[] };
   assessments: Assessment[];
   attendance: string[];
+  /** 포인트와 꾸미기 아이템 (5주차 회의) — 이 기기의 계정에만 저장 */
+  rewards: { points: number; owned: string[]; worn: string[]; placed: string[]; log: { at: string; n: number; why: string }[]; claims?: string[] }; // claims: 받은 미션 보상 (미션 id:기간 첫날)
   training?: { level: number; accepted: boolean; at: string; areas?: Partial<Record<ModuleId, number>> }; // areas: 영역별 훈련 레벨
   diary: DiaryEntry[];
   letters: Letter[];
@@ -91,6 +96,7 @@ export const initialState: AppState = {
   plan: { days: [], goals: [], history: [] },
   assessments: [],
   attendance: [],
+  rewards: { points: 0, owned: [], worn: [], placed: [], log: [] },
   diary: [],
   letters: [],
   family: { linked: true, share: { access: true, practice: true, diary: false }, proposals: [] },
@@ -149,6 +155,13 @@ export function readGuestPreferences() {
 
 export const app = createPersisted<AppState>('saerok-guest-v2', { ...initialState, ...readGuestPreferences() });
 export const useApp = app.use;
+
+/** 포인트 더하기·쓰기. 기록은 최근 100개만 둔다. */
+export function withPoints(s: AppState, n: number, why: string): AppState {
+  if (!n) return s;
+  const r = s.rewards ?? initialState.rewards;
+  return { ...s, rewards: { ...r, points: Math.max(0, r.points + n), log: [...r.log, { at: new Date().toISOString(), n, why }].slice(-100) } };
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 

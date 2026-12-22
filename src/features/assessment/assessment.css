@@ -63,3 +63,10 @@
 .as-bar i { display: block; height: 100%; border-radius: inherit; background: var(--muted); }
 .as-bars li.weak .as-bar i { background: var(--primary); }
 @media (max-width: 420px) { .as-bars li { grid-template-columns: 1fr auto; } .as-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* 5주차(12/15): 남은 시간을 줄어드는 게이지로 보여 준다 (기초 테스트는 15초 고정) */
+.as-timer { height: 6px; border-radius: 999px; background: var(--lavender-soft); overflow: hidden; }
+.as-timer i { display: block; height: 100%; background: var(--muted); animation: as-time 15s linear forwards; }
+@keyframes as-time { from { width: 100%; } to { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .as-timer i { animation: none; width: 100%; } }
+.as-memo { white-space: pre-line; font-size: calc(var(--fs) + 4px); line-height: 1.6; font-weight: var(--w-medium); }

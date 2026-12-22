@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { greeting, useAccount } from '@/store/account';
 import { AnnouncementFeed } from '@/features/announcements/AnnouncementFeed';
 import { Button, Card, Icon, PET_NAMES, PetArt, Ring, Screen, toast } from '@/design/ui';
 import { useApp, WEEKDAYS } from '@/store/state';
+import { attendanceDate } from '@/features/missions/logic';
 import { practicedWeekdays } from './logic';
 import { arrivedUnread, letterLink } from '@/features/records-settings/letterStore';
 import { run, useRun } from './store';
@@ -11,6 +13,19 @@ import './practice.css';
 
 const DEFAULT_DAYS = ['월', '수', '금'];
 const SIX_DAYS = 6 * 86_400_000;
+const SHOWN_KEY = 'saerok-attendance-shown';
+
+/** 5주차(12/15): 로그인 후 홈에 들어오면 그날 처음 한 번은 출석 체크 화면을 먼저 보여 준다 */
+function firstVisitToday(userId: string, today: string) {
+  try {
+    const key = `${SHOWN_KEY}:${userId}`;
+    if (sessionStorage.getItem(key) === today) return false;
+    sessionStorage.setItem(key, today);
+  } catch {
+    return false;
+  }
+  return true;
+}
 
 // 01 오늘의 연습 (하단 탭: 홈)
 export function Home() {
@@ -18,6 +33,11 @@ export function Home() {
   const account = useAccount();
   const { userId } = account;
   const reviewedAt = useRun((r) => r.reviewedAt);
+  const nav = useNavigate();
+  const attendedToday = s.attendance.includes(attendanceDate(new Date()));
+  useEffect(() => {
+    if (userId && !attendedToday && firstVisitToday(userId, attendanceDate(new Date()))) nav(P.missions);
+  }, [userId, attendedToday, nav]);
   const heading = greeting(account);
   const days = s.plan.days.length ? s.plan.days : DEFAULT_DAYS;
   const done = practicedWeekdays(s.sessions);
@@ -26,6 +46,7 @@ export function Home() {
   const last = s.assessments[s.assessments.length - 1];
   const showReview = s.plan.goals.length > 0 && s.plan.at && (!reviewedAt || Date.now() - Date.parse(reviewedAt) > SIX_DAYS)
     && Date.now() - Date.parse(s.plan.at) > 86_400_000;
+
 
   const answerReview = (tried: boolean) => {
     run.set((r) => ({ ...r, reviewedAt: new Date().toISOString() }));
@@ -65,7 +86,7 @@ export function Home() {
           <div className="stack">
             <span className="pr-name">{s.pet.kind ? s.pet.name || PET_NAMES[s.pet.kind] : '기억 친구'}</span>
             <strong>{s.pet.kind ? `${s.pet.name || PET_NAMES[s.pet.kind]}${josa(s.pet.name || PET_NAMES[s.pet.kind])} 함께해요.` : '기억 친구를 골라 보세요.'}</strong>
-            <span>씨앗 {s.pet.seeds}개</span>
+            <span>씨앗 {s.pet.seeds}개 · 포인트 {s.rewards?.points ?? 0}p</span>
           </div>
           <PetArt kind={s.pet.kind} size={120} />
         </Link>
@@ -98,12 +119,12 @@ export function Home() {
 
         <Link to={P.training} className="card pr-link">
           <span className="pr-ico" aria-hidden="true">{s.training?.level ?? last?.level ?? 1}</span>
-          <span><strong>훈련하기</strong><span>영역과 레벨 1–10을 골라 15초 문제를 풀어요</span></span>
+          <span><strong>훈련하기</strong><span>영역과 레벨 1–10(입문·중급·고난도)을 골라 문제를 풀어요</span></span>
           <span className="pr-go"><Icon name="back" /></span>
         </Link>
         <Link to={last ? P.checkResult : P.check} className="card pr-link">
           <span className="pr-ico" aria-hidden="true">5</span>
-          <span><strong>기초 테스트</strong><span>{last ? `지난 결과 ${last.level}단계 · 결과지 보기` : '다섯 영역을 살펴보고 시작 레벨을 받아요'}</span></span>
+          <span><strong>나의 기억력 찾기</strong><span>{last ? `지난 결과 ${last.level}단계 · 결과지 보기` : '다섯 영역을 살펴보고 시작 레벨을 받아요'}</span></span>
           <span className="pr-go"><Icon name="back" /></span>
         </Link>
       </div>

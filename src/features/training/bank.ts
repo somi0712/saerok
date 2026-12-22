@@ -1,17 +1,23 @@
 import type { ModuleId } from '@/store/state';
+import { NOTION_ROWS } from './notionItems';
 
 // 훈련 문항은행 — 노션 「정보 구조」(A안 공모전 시연): 10레벨 × 레벨당 최소 50문항, 테스트 문항과 따로 관리.
 // 영역마다 레벨에 따라 길이·단계 수가 늘어나는 문항 틀에서 문항을 만든다. 같은 시드는 늘 같은 문항을 만든다.
+// 5주차(12/15) 난이도 스펙트럼: 1–3 입문(기존 1–6단계 내용) · 4–7 중급(기존 7–10단계 내용) · 8–10 고난도(새 챌린지).
+// 아래 문항 틀의 level 인자는 이 '난이도'(1–13)이고, 화면의 단계는 difficultyOf로 바꿔 넘긴다.
 
 export interface Item {
   id: string;
   area: ModuleId;
   level: number;
   memo?: string; // 먼저 보고 기억할 내용. 이 단계가 끝난 뒤부터 15초를 잰다.
+  ctx?: string; // 질문과 함께 계속 보여 줄 제시문 (빈칸 문장, 사자성어 등)
   q: string;
   a: string;
   o: string[]; // 다른 보기 3개
   h: string;
+  fb?: string; // 답한 뒤 보여 줄 해설
+  src?: 'notion'; // 노션 6주차 문항 샘플에서 가져온 문항
 }
 type Draft = Omit<Item, 'id' | 'area' | 'level'>;
 type Rand = () => number;
@@ -98,7 +104,7 @@ function semantic(r: Rand, level: number): Draft {
     return { q, a, o, h };
   }
   const m = int(r, 1, 12), d = int(r, 1, MD[m - 1]), w = int(r, 0, 6);
-  const n = level <= 2 ? 1 : level <= 4 ? int(r, 2, 3) : level <= 6 ? int(r, 4, 12) : level <= 8 ? int(r, 5, 20) : int(r, 20, 45);
+  const n = level <= 2 ? 1 : level <= 4 ? int(r, 2, 3) : level <= 6 ? int(r, 4, 12) : level <= 8 ? int(r, 5, 20) : level <= 10 ? int(r, 20, 45) : int(r, 46, 120);
   const when = n === 1 ? '내일' : `${n}일 뒤`;
   if (level <= 6) {
     const a = `${DAYS[(w + n) % 7]}요일`;
@@ -140,9 +146,9 @@ const EVENTS = [
   { place: '복지관', did: '노래 교실에 갔어요', what: '노래 교실에 간 곳' },
 ];
 const TIMES = ['오전 8시', '오전 9시', '오전 10시', '오전 11시', '낮 12시', '오후 1시', '오후 2시', '오후 3시', '오후 4시', '오후 5시'];
-const ORD = ['첫 번째', '두 번째', '세 번째', '네 번째'];
+const ORD = ['첫 번째', '두 번째', '세 번째', '네 번째', '다섯 번째'];
 function episodic(r: Rand, level: number): Draft {
-  const k = level <= 2 ? 1 : level <= 6 ? 2 : level <= 8 ? 3 : 4;
+  const k = level <= 2 ? 1 : level <= 6 ? 2 : level <= 8 ? 3 : level <= 10 ? 4 : 5;
   const name = pick(r, NAMES);
   const evs = sample(r, EVENTS, k);
   const times = level >= 7 ? sample(r, TIMES.map((_, i) => i), k).sort((a, b) => a - b).map((i) => TIMES[i]) : null;
@@ -174,13 +180,16 @@ function episodic(r: Rand, level: number): Draft {
 
 /* ── 작업기억: 정보 잠깐 유지 · 역순·재배열 ── */
 const WORDS = ['사과', '모자', '기차', '하늘', '구름', '바다', '시계', '안경', '우산', '열쇠', '연필', '의자', '나무', '신발', '편지', '라디오', '가방', '수건'];
-const SPAN = [2, 3, 3, 4, 4, 5, 5, 6, 6, 7];
+const SPAN = [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9];
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 /** 헷갈리기 쉬운 오답: 처음 순서 · 이웃 둘 바꾸기 · 하나만 다른 것 */
 function variants(r: Rand, a: string[], sep: string, base: string[], pool: readonly string[]) {
   const swap = (xs: string[], i: number) => { const c = [...xs]; [c[i], c[i + 1]] = [c[i + 1], c[i]]; return c; };
-  const change = (i: number) => { const c = [...a]; c[i] = pick(r, pool.filter((x) => !a.includes(x))); return c; };
-  return [base, swap(a, 0), swap(a, a.length - 2), change(0), change(a.length - 1), shuffle(a, r)].map((x) => x.join(sep));
+  // 남은 후보가 없으면(예: 9자리 숫자 정렬은 1–9를 모두 씀) '하나만 다른 것'은 만들지 않는다
+  const free = pool.filter((x) => !a.includes(x));
+  const change = (i: number) => { if (!free.length) return null; const c = [...a]; c[i] = pick(r, free); return c; };
+  return [base, swap(a, 0), swap(a, a.length - 2), change(0), change(a.length - 1), shuffle(a, r)]
+    .filter((x): x is string[] => x !== null).map((x) => x.join(sep));
 }
 function working(r: Rand, level: number): Draft {
   const span = SPAN[level - 1];
@@ -197,7 +206,7 @@ function working(r: Rand, level: number): Draft {
     };
   }
   if (kind === 'words') {
-    const ws = sample(r, WORDS, Math.min(span, 5));
+    const ws = sample(r, WORDS, Math.min(span, level <= 10 ? 5 : 7));
     const a = [...ws].reverse();
     return { memo: `낱말을 순서대로 기억해 주세요.\n${ws.join(' · ')}`, q: '방금 본 낱말을 거꾸로 말하면 어떻게 될까요?', a: a.join(' · '), o: others(r, a.join(' · '), variants(r, a, ' · ', ws, WORDS)), h: `마지막 낱말 ‘${ws.at(-1)}’부터 시작해요.` };
   }
@@ -230,7 +239,7 @@ function spatial(r: Rand, level: number): Draft {
     return { q: `${layout} 집을 사이에 두고 ${objs[i]}의 맞은편에 있는 것은 무엇인가요?`, a, o: others(r, a, objs), h: '북쪽의 맞은편은 남쪽, 동쪽의 맞은편은 서쪽이에요.' };
   }
   if (kind === 'turn') {
-    const t = level <= 4 ? 1 : level <= 6 ? 2 : level <= 8 ? 3 : 4;
+    const t = level <= 4 ? 1 : level <= 6 ? 2 : level <= 8 ? 3 : level <= 10 ? 4 : level <= 12 ? 5 : 6;
     const start = int(r, 0, 3);
     const moves = Array.from({ length: t }, () => pick(r, level >= 7 ? ['오른쪽', '왼쪽', '뒤'] : ['오른쪽', '왼쪽']));
     const end = moves.reduce((f, m) => (f + (m === '오른쪽' ? 1 : m === '왼쪽' ? 3 : 2)) % 4, start);
@@ -238,7 +247,7 @@ function spatial(r: Rand, level: number): Draft {
     const path = moves.map((m) => (m === '뒤' ? '뒤로' : `${m}으로`)).join(', ');
     return { q: `${DIRS[start]}쪽을 보고 서 있어요. ${path} 차례로 돌면 어느 쪽을 보고 있을까요?`, a, o: others(r, a, DIRS.map((d) => `${d}쪽`)), h: '오른쪽으로 돌 때마다 북 → 동 → 남 → 서 순서로 한 칸씩 옮겨 가요.' };
   }
-  const n = level <= 6 ? 2 : level <= 8 ? 3 : 4;
+  const n = level <= 6 ? 2 : level <= 8 ? 3 : level <= 10 ? 4 : level <= 12 ? 5 : 6;
   let [y, x] = [int(r, 0, 2), int(r, 0, 2)];
   const startName = CELLS[y][x];
   const steps: string[] = [];
@@ -296,10 +305,25 @@ function verbal(r: Rand, level: number): Draft {
 }
 
 const GEN: Record<ModuleId, (r: Rand, level: number) => Draft> = { A: semantic, B: episodic, C: working, D: spatial, E: verbal };
+
+/** 화면의 단계(1–10) → 문항 틀의 난이도(1–13). 1–3단계는 기존 1–6단계 내용을 둘씩 묶고, 4–7단계는 기존 7–10단계, 8–10단계는 새 난이도 11–13. */
+export function difficultyOf(level: number, r: Rand = Math.random): number {
+  if (level <= 3) return 2 * level - (r() < 0.5 ? 1 : 0);
+  return level + 3;
+}
 export const PER_LEVEL = 60;
 const cache = new Map<string, Item[]>();
 
-/** 영역·레벨별 문항 (중복 없이 PER_LEVEL개) */
+/** 노션 6주차 문항 샘플(팀이 직접 쓴 문항) — 영역·레벨별 */
+export function authoredFor(area: ModuleId, level: number): Item[] {
+  return NOTION_ROWS.filter((r) => r[0] === area && r[1] === level).map((r, k) => ({
+    id: `N${area}${level}-${k}`, area, level,
+    ...(r[2] ? { ctx: r[2] } : {}), ...(r[3] ? { memo: r[3] } : {}),
+    q: r[4], a: r[5], o: r[6], h: r[7], ...(r[8] ? { fb: r[8] } : {}), src: 'notion' as const,
+  }));
+}
+
+/** 영역·레벨별 문항: 노션 문항 + 문항 틀로 만든 문항(중복 없이 PER_LEVEL개) */
 export function itemsFor(area: ModuleId, level: number): Item[] {
   const key = area + level;
   const hit = cache.get(key);
@@ -308,12 +332,13 @@ export function itemsFor(area: ModuleId, level: number): Item[] {
   const seen = new Set<string>();
   const items: Item[] = [];
   for (let tries = 0; items.length < PER_LEVEL && tries < 5000; tries++) {
-    const d = GEN[area](r, level);
+    const d = GEN[area](r, difficultyOf(level, r));
     const sig = `${d.memo ?? ''}|${d.q}|${d.a}`;
     if (seen.has(sig) || d.o.length !== 3) continue;
     seen.add(sig);
     items.push({ ...d, id: `${area}${level}-${items.length}`, area, level });
   }
-  cache.set(key, items);
-  return items;
+  const all = [...authoredFor(area, level), ...items];
+  cache.set(key, all);
+  return all;
 }

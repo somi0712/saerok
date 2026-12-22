@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { adminUsers, confirmUser, setUserStatus, type AdminUser } from '@/data/admins';
-import { errorText, formatDate, formatDateTime, userStatus, USER_STATUS_LABEL } from './format';
+import { errorText, formatDate, formatDateTime, levelLabel, userStatus, USER_STATUS_LABEL } from './format';
 import { LoadState, Message, useLoad, type Notice, type PageProps } from './shared';
 
 export function Users({ client, userId }: PageProps) {
@@ -49,7 +49,7 @@ export function Users({ client, userId }: PageProps) {
           <table className="admin-table">
             <thead><tr>
               <th>이메일</th><th>가입일</th><th>마지막 로그인</th><th>상태</th><th>관리자</th>
-              <th className="num">연습 수</th><th>마지막 연습</th><th className="num">최근 단계</th><th><span className="sr-only">작업</span></th>
+              <th className="num">연습 수</th><th>마지막 연습</th><th>최근 단계 · 구간</th><th><span className="sr-only">작업</span></th>
             </tr></thead>
             <tbody>
               {shown.map((u) => {
@@ -64,7 +64,7 @@ export function Users({ client, userId }: PageProps) {
                     <td>{u.is_admin ? '관리자' : '-'}</td>
                     <td className="num">{u.sessions}</td>
                     <td>{formatDate(u.last_practice_at)}</td>
-                    <td className="num">{u.last_level ?? '-'}</td>
+                    <td>{levelLabel(u.last_level)}</td>
                     <td className="admin-actions">
                       {!u.confirmed && (
                         <button type="button" disabled={working} onClick={() => void run(() => confirmUser(client, u.user_id),

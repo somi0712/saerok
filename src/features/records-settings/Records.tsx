@@ -3,6 +3,7 @@ import { Button, Card, Icon, Screen } from '@/design/ui';
 import { P } from '@/app/paths';
 import { useApp, WEEKDAYS } from '@/store/state';
 import { mondayOf, shortDate, strategyCounts, TASK_LABEL, weekDaysDone, weeklyCounts } from './logic';
+import { bandOf } from '@/data/rules';
 import './records.css';
 
 const range = (now: Date) => {
@@ -125,13 +126,13 @@ export default function Records() {
 
         {levels.length > 0 && (
           <Card>
-            <p className="rs-h">정밀 테스트 단계 흐름</p>
+            <p className="rs-h">나의 기억력 찾기 단계 흐름</p>
             <ul className="rs-list">
               {levels.map((a) => (
                 <li key={a.id}>
                   <span className="when">{shortDate(a.at)}</span>
                   <span className="what">{a.level}단계</span>
-                  <span className="res">{a.score}점</span>
+                  <span className="res">{bandOf(a.level).name}</span>
                 </li>
               ))}
             </ul>

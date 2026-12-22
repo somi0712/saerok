@@ -6,7 +6,7 @@ import { itemsFor, shuffle } from './bank';
 import { AREAS } from './logic';
 import './training.css';
 
-/** 간단 테스트 — 영역마다 한 문제씩 빠르게 체험하고 기초 테스트로 이어진다. 저장하지 않는다. */
+/** 간단 테스트 — 영역마다 한 문제씩 빠르게 체험하고 나의 기억력 찾기(기초 테스트)로 이어진다. 저장하지 않는다. */
 export default function QuickTest() {
   const items = useMemo(() => AREAS.map((m) => {
     const bank = itemsFor(m, 3);
@@ -20,9 +20,9 @@ export default function QuickTest() {
 
   if (i >= items.length) {
     return (
-      <Screen title="간단 테스트" tabs footer={<><Button to={P.check}>기초 테스트로 자세히 보기</Button><Button variant="secondary" to={P.training}>훈련하기</Button></>}>
+      <Screen title="간단 테스트" tabs footer={<><Button to={P.check}>나의 기억력 찾기로 자세히 보기</Button><Button variant="secondary" to={P.training}>훈련하기</Button></>}>
         <h2 className="title">5문제 중 {right}문제를 맞혔어요.</h2>
-        <p className="sub">기초 테스트는 5개 영역을 더 자세히 살펴보고, 나에게 맞는 시작 레벨을 알려 드려요.</p>
+        <p className="sub">나의 기억력 찾기는 5개 영역을 더 자세히 살펴보고, 나에게 맞는 시작 레벨을 알려 드려요.</p>
       </Screen>
     );
   }
@@ -43,6 +43,7 @@ export default function QuickTest() {
           <Button onClick={() => setSeenMemo(true)}>기억했어요 · 문제 보기</Button>
         </>
       ) : <>
+      {it.ctx && <Card tone="lavender"><p className="tr-ctx">{it.ctx}</p></Card>}
       <h2 className="title">{it.q}</h2>
       <div className={`tr-options${it.options.some((o) => o.length > 10) ? ' wide' : ''}`} role="group" aria-label="보기">
         {it.options.map((o) => (
@@ -52,6 +53,7 @@ export default function QuickTest() {
       {picked && (
         <Card tone={picked === it.a ? 'mint' : 'lavender'}>
           <strong>{picked === it.a ? '맞았어요!' : `괜찮아요. 정답: ${it.a}`}</strong>
+          {it.fb && <p className="tr-fb">{it.fb}</p>}
           <Button onClick={() => { setI(i + 1); setPicked(null); setSeenMemo(false); }}>{i + 1 < items.length ? '다음 문제' : '결과 보기'}</Button>
         </Card>
       )}
