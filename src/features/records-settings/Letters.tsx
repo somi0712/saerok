@@ -27,7 +27,7 @@ export function LettersSection() {
   const save = async () => {
     if (!valid) return;
     app.set((s) => ({ ...s, letters: [...(s.letters ?? []), { id: uid(), at: new Date().toISOString(), sendAt: sendAt.toISOString(), text: text.trim() }] }));
-    await askNotify();
+    void askNotify();
     toast(`${whenText(sendAt.toISOString())}에 편지가 도착하도록 예약했어요.`);
     setText('');
     setOpen(false);

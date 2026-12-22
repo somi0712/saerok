@@ -127,6 +127,20 @@ export function createPersisted<T extends object>(key: string | null, initial: T
     }
     listeners.forEach((l) => l());
   };
+  // For large user-authored entries: do not commit to memory or claim success on quota failure.
+  // Write to the currently open account's key, never to the old shared migration key.
+  const trySet = (next: T): 'saved' | 'memory' | 'quota' => {
+    let result: 'saved' | 'memory' = storageKey ? 'saved' : 'memory';
+    try {
+      if (storageKey) localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch (e) {
+      if (e instanceof DOMException && /quota/i.test(e.name)) return 'quota';
+      result = 'memory';
+    }
+    value = next;
+    listeners.forEach((l) => l());
+    return result;
+  };
   const subscribe = (l: () => void) => {
     listeners.add(l);
     return () => listeners.delete(l);
@@ -142,7 +156,7 @@ export function createPersisted<T extends object>(key: string | null, initial: T
     value = readStorage(key, seed);
     listeners.forEach((l) => l());
   };
-  return { get, set, use, subscribe, reset, open };
+  return { get, set, trySet, use, subscribe, reset, open };
 }
 
 export function readGuestPreferences() {
