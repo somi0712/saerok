@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { database } from '@/data/announcements';
 import { Activity } from './Activity';
@@ -42,6 +42,7 @@ export function Admin() {
 function AdminSession({ client }: { client: Client }) {
   const [session, setSession] = useState<Session | null>();
   const [access, setAccess] = useState<{ userId: string; state: 'allowed' | 'denied' | 'error' }>();
+  const [retry, setRetry] = useState(0);
   const userId = session?.user.id;
   useEffect(() => {
     const { data } = client.auth.onAuthStateChange((_event, next) => setSession(next));
@@ -52,12 +53,16 @@ function AdminSession({ client }: { client: Client }) {
     if (!userId) return;
     let active = true;
     async function checkAccess() {
-      const { data, error } = await client.from('admin_members').select('user_id').eq('user_id', userId).maybeSingle();
-      if (active && userId) setAccess({ userId, state: error ? 'error' : data ? 'allowed' : 'denied' });
+      try {
+        const { data, error } = await client.from('admin_members').select('user_id').eq('user_id', userId).maybeSingle();
+        if (active && userId) setAccess({ userId, state: error ? 'error' : data ? 'allowed' : 'denied' });
+      } catch {
+        if (active && userId) setAccess({ userId, state: 'error' });
+      }
     }
     void checkAccess();
     return () => { active = false; };
-  }, [client, userId]);
+  }, [client, userId, retry]);
 
   if (session === undefined) return <p className="admin-message" role="status">로그인 상태를 확인하는 중이에요.</p>;
   if (!session) return <main id="main-content"><AdminLogin client={client} /></main>;
@@ -67,12 +72,15 @@ function AdminSession({ client }: { client: Client }) {
     <main id="main-content" className="admin-login">
       <h1>{access.state === 'error' ? '권한을 확인하지 못했어요' : '관리자 계정이 필요해요'}</h1>
       <p>{access.state === 'error' ? '연결을 확인한 뒤 다시 로그인해 주세요.' : '관리자 권한이 등록된 계정으로 로그인해 주세요.'}</p>
+      {access.state === 'error' && <button type="button" onClick={() => { setAccess(undefined); setRetry((n) => n + 1); }}>권한 다시 확인하기</button>}
       <SignOut client={client} />
     </main>
   );
 }
 
 function Console({ client, userId, email }: PageProps & { email: string }) {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className="admin-shell">
       <nav className="admin-nav" aria-label="관리 메뉴">
@@ -134,14 +142,19 @@ function AdminLogin({ client }: { client: Client }) {
 
 function SignOut({ client }: { client: Client }) {
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   async function signOut() {
-    const { error } = await client.auth.signOut({ scope: 'local' });
-    setFailed(Boolean(error));
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      setFailed(Boolean(error));
+    } catch { setFailed(true); } finally { setBusy(false); }
   }
 
   return (
     <div>
-      <button type="button" onClick={() => void signOut()}>로그아웃</button>
+      <button type="button" disabled={busy} onClick={() => void signOut()}>{busy ? '로그아웃 중' : '로그아웃'}</button>
       {failed && <p role="alert" className="admin-error">로그아웃에 실패했어요. 다시 시도해 주세요.</p>}
     </div>
   );

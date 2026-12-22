@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { P, TABS } from '@/app/paths';
 import { useApp, type PetKind } from '@/store/state';
 import { useAccount } from '@/store/account';
@@ -65,7 +65,7 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 interface ScreenProps {
   title?: string;
   /** true 면 뒤로 가기, 문자열이면 그 주소로 이동 */
-  back?: boolean | string;
+  back?: boolean | string | (() => void);
   /** 홈 시안(01)처럼 '새록' 로고와 설정·도움 버튼 */
   brand?: boolean;
   /** 하단 탭 4개 표시 (홈·배우기·연습·내 기록) */
@@ -80,15 +80,16 @@ interface ScreenProps {
 /** 모든 화면의 틀. 시안: 상단(뒤로·제목·도움) + 본문 + 하단 버튼 또는 하단 탭 */
 export function Screen({ title, back, brand, tabs, help = true, footer, children }: ScreenProps) {
   const nav = useNavigate();
+  const { pathname } = useLocation();
   useEffect(() => {
     document.title = title && title !== '새록' ? `${title} · 새록` : '새록';
-    window.scrollTo(0, 0);
   }, [title]);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname, title]);
   return (
     <div className={brand ? "screen screen-wide" : "screen"}>
       <header className="screen-top">
         {back && (
-          <button className="icon-btn" aria-label="뒤로" onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}>
+          <button className="icon-btn" aria-label="뒤로" onClick={() => (typeof back === 'function' ? back() : typeof back === 'string' ? nav(back) : window.history.state?.idx > 0 ? nav(-1) : nav(P.home, { replace: true }))}>
             <Icon name="back" />
           </button>
         )}

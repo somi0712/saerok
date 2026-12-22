@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createPersisted, isThisWeek } from './state';
 
 describe('createPersisted', () => {
@@ -7,6 +7,23 @@ describe('createPersisted', () => {
     expect(s.get().n).toBe(1);
     s.set((p) => ({ n: p.n + 1 }));
     expect(s.get().n).toBe(2);
+  });
+});
+
+describe('trySet', () => {
+  it('writes only to the open account and does not replace state on quota errors', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem });
+    try {
+      const s = createPersisted('guest', { n: 1 });
+      s.open('account', { n: 2 });
+      expect(s.trySet({ n: 3 })).toBe('saved');
+      expect(setItem).toHaveBeenCalledWith('account', '{"n":3}');
+      setItem.mockImplementationOnce(() => { throw new DOMException('full', 'QuotaExceededError'); });
+      expect(s.trySet({ n: 4 })).toBe('quota');
+      expect(s.get()).toEqual({ n: 3 });
+      expect(s.trySet({ n: 5 })).toBe('saved');
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 

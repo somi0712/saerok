@@ -1,4 +1,4 @@
-import { Navigate, Outlet, type RouteObject } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { useApp } from '@/store/state';
 import { AreaPath, Lesson, TrainingHub } from './screens';
@@ -8,7 +8,8 @@ import DiaryLesson from './DiaryLesson';
 // 결과를 기록에 남기는 훈련은 연습과 같이 이용 동의 뒤에만 연다 (AGENTS.md)
 function ConsentGate() {
   const consented = useApp((s) => s.consent.use);
-  return consented ? <Outlet /> : <Navigate to={P.consent} replace />;
+  const { pathname, search } = useLocation();
+  return consented ? <Outlet /> : <Navigate to={P.consent} state={{ resume: pathname + search }} replace />;
 }
 
 export const routes: RouteObject[] = [

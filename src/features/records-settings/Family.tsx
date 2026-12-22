@@ -14,18 +14,30 @@ export default function Family() {
   const { userId } = useAccount();
   const [phone, setPhone] = useState(formatPhone(saved));
   const [editing, setEditing] = useState(!saved);
+  const [busy, setBusy] = useState(false);
   const valid = isPhone(phone);
 
-  const save = () => {
-    if (!valid) return;
+  const save = async () => {
+    if (!valid || busy) return;
+    if (userId) {
+      setBusy(true);
+      const ok = await saveAccountInfo({ guardian_phone: onlyDigits(phone) });
+      setBusy(false);
+      if (!ok) { toast('저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); return; }
+    }
     app.set((s) => ({ ...s, family: { ...s.family, phone: onlyDigits(phone) } }));
-    if (userId) void saveAccountInfo({ guardian_phone: onlyDigits(phone) });
     setEditing(false);
     toast('보호자 전화번호를 저장했어요.');
   };
-  const remove = () => {
+  const remove = async () => {
+    if (busy) return;
+    if (userId) {
+      setBusy(true);
+      const ok = await saveAccountInfo({ guardian_phone: null });
+      setBusy(false);
+      if (!ok) { toast('삭제하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); return; }
+    }
     app.set((s) => ({ ...s, family: { ...s.family, phone: undefined } }));
-    if (userId) void saveAccountInfo({ guardian_phone: null });
     setPhone('');
     setEditing(true);
     toast('보호자 전화번호를 지웠어요.');
@@ -39,8 +51,8 @@ export default function Family() {
           <span className="eyebrow">보호자</span>
           <p className="rs-phone">{formatPhone(saved)}</p>
           <a className="btn btn-primary" href={`tel:${saved}`}>보호자에게 전화하기</a>
-          <Button variant="secondary" onClick={() => setEditing(true)}>번호 바꾸기</Button>
-          <Button variant="ghost" onClick={remove}>번호 지우기</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>번호 바꾸기</Button>
+          <Button variant="ghost" disabled={busy} onClick={remove}>{busy ? '처리 중' : '번호 지우기'}</Button>
         </Card>
       ) : (
         <Card>
@@ -50,7 +62,7 @@ export default function Family() {
               onChange={(e) => setPhone(e.target.value)} onBlur={() => valid && setPhone(formatPhone(phone))} />
           </label>
           {phone && !valid && <p className="small" role="status">숫자만 9–11자리로 적어 주세요. 예: 010-1234-5678</p>}
-          <Button onClick={save} disabled={!valid}>저장하기</Button>
+          <Button onClick={save} disabled={!valid || busy}>{busy ? '저장 중' : '저장하기'}</Button>
           {saved && <Button variant="ghost" onClick={() => { setPhone(formatPhone(saved)); setEditing(false); }}>그대로 두기</Button>}
         </Card>
       )}

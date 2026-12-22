@@ -4,7 +4,7 @@ import { MOODS } from '@/features/training/diaryQuiz';
 import { LetterView, LettersSection } from './Letters';
 import { Button, Card, Screen, toast } from '@/design/ui';
 import { P } from '@/app/paths';
-import { app, uid, useApp, type AppState, type DiaryEntry } from '@/store/state';
+import { app, uid, useApp, type DiaryEntry } from '@/store/state';
 import { shortDate } from './logic';
 import './records.css';
 
@@ -40,38 +40,47 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
-/**
- * 저장 공간이 모자라면 false. 저장소 자체를 못 쓰는 브라우저면 화면 안에서만 쓰도록 true.
- * ponytail: localStorage(약 5MB) 한계 — 사진·음성이 많아지면 서버 저장소로 옮긴다.
- */
-function fits(next: AppState): boolean {
-  try {
-    localStorage.setItem('saerok-app-v1', JSON.stringify(next));
-    return true;
-  } catch (e) {
-    return !(e instanceof DOMException && /quota/i.test(e.name));
-  }
-}
-
 function Recorder({ audio, onChange }: { audio?: string; onChange: (a?: string) => void }) {
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const [sec, setSec] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval>>();
-  useEffect(() => () => clearInterval(timer.current), []);
+  const active = useRef<MediaRecorder>();
+  const pending = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearInterval(timer.current);
+      if (active.current) {
+        if (active.current.state !== 'inactive') active.current.stop();
+        active.current.stream.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
 
   if (!canRecord) return null;
 
   const start = async () => {
+    if (pending.current || active.current?.state === 'recording') return;
+    pending.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mounted.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       const r = new MediaRecorder(stream);
+      active.current = r;
       const chunks: Blob[] = [];
       r.ondataavailable = (e) => chunks.push(e.data);
       r.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         clearInterval(timer.current);
+        active.current = undefined;
+        if (!mounted.current) return;
         setRec(null);
-        onChange(await blobToDataUrl(new Blob(chunks, { type: r.mimeType })));
+        try {
+          const data = await blobToDataUrl(new Blob(chunks, { type: r.mimeType }));
+          if (mounted.current) onChange(data);
+        } catch { if (mounted.current) toast('녹음을 저장하지 못했어요. 다시 시도해 주세요.'); }
       };
       r.start();
       setRec(r);
@@ -83,8 +92,8 @@ function Recorder({ audio, onChange }: { audio?: string; onChange: (a?: string) 
         if (Date.now() - t0 >= MAX_REC_MS && r.state === 'recording') r.stop();
       }, 250);
     } catch {
-      toast('마이크를 쓸 수 없어요. 글이나 사진으로 남겨 주세요.');
-    }
+      if (mounted.current) toast('마이크를 쓸 수 없어요. 글이나 사진으로 남겨 주세요.');
+    } finally { pending.current = false; }
   };
 
   return (
@@ -157,17 +166,17 @@ export default function Diary() {
   const save = () => {
     const entry: DiaryEntry = { id: uid(), at: new Date().toISOString(), mood, text: text.trim(), photo, audio };
     const next = { ...app.get(), diary: [entry, ...app.get().diary] };
-    if (!fits(next)) {
+    const result = app.trySet(next);
+    if (result === 'quota') {
       toast('저장 공간이 모자라요. 사진이나 음성을 빼고 다시 저장해 주세요. 쓴 글은 그대로 있어요.');
       return;
     }
-    app.set(next);
     setMood('');
     setText('');
     setPhoto(undefined);
     setAudio(undefined);
     setWriting(false);
-    toast('오늘의 기억을 남겼어요.');
+    toast(result === 'memory' ? '현재 화면에는 기록했지만 브라우저 저장이 제한돼 있어요.' : '오늘의 기억을 남겼어요.');
   };
 
   const letterId = sp.get('letter');
@@ -175,7 +184,7 @@ export default function Diary() {
 
   if (writing) {
     return (
-      <Screen title="오늘 기록하기" back={P.diary}
+      <Screen title="오늘 기록하기" back={() => setWriting(false)}
         footer={<Button onClick={save} disabled={!mood || (!text.trim() && !photo && !audio)}>저장하기</Button>}>
         <div className="stack">
           <span id="mood-l" className="rs-label">오늘 기분은 어떠세요?</span>

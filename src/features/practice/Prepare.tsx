@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { Button, Card, Choice, Icon, Screen, toast } from '@/design/ui';
 import { app, useApp, type FontSize } from '@/store/state';
@@ -14,6 +14,7 @@ const TITLE = '오늘의 기억 연습';
 // 02 이용 안내와 동의 (C01: 목적별 동의 + 이해 확인)
 export function Consent() {
   const nav = useNavigate();
+  const { state } = useLocation();
   const prev = useApp((s) => s.consent);
   const [use, setUse] = useState(prev.use);
   const [share, setShare] = useState(prev.share);
@@ -28,7 +29,8 @@ export function Consent() {
     const shareOk = share && understood;
     app.set((s) => ({ ...s, consent: { use, share: shareOk, research, cloud: prev.cloud || (Boolean(userId) && cloud), at: new Date().toISOString() } }));
     if (share && !shareOk) toast('가족 공유는 잠시 미뤄 둘게요. 설정에서 언제든 켤 수 있어요.');
-    nav(P.practice);
+    const resume = state?.resume;
+    nav(typeof resume === 'string' && (resume.startsWith(P.lesson + '/') || resume.startsWith(P.diaryLesson + '/')) ? resume : P.practice, { replace: true });
   };
 
   return (

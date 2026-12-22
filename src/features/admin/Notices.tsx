@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { listAnnouncements, saveAnnouncement, type Announcement } from '@/data/announcements';
 import { errorText, formatDate, formatDateTime, fromLocalInput, noticeStatus, NOTICE_STATUS_LABEL, toLocalInput } from './format';
 import { LoadState, Message, useLoad, type Notice, type PageProps } from './shared';
@@ -11,20 +11,25 @@ export function Notices({ client }: PageProps) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>();
+  const [listNotice, setListNotice] = useState<Notice>();
+  const titleInput = useRef<HTMLInputElement>(null);
+  const [editTick, setEditTick] = useState(0);
+  useEffect(() => { if (editTick) titleInput.current?.focus(); }, [editTick]);
 
-  async function persist(values: Draft, done: (saved: Announcement) => string) {
+  async function persist(values: Draft, done: (saved: Announcement) => string, listAction = false) {
+    const message = listAction ? setListNotice : setNotice;
     setSaving(true);
-    setNotice(undefined);
+    message(undefined);
     try {
       const saved = await saveAnnouncement(client, {
         title: values.title, body: values.body, published: values.published,
         publish_at: values.published ? fromLocalInput(values.publishAt) : null,
       }, values.id);
-      setDraft(emptyDraft);
-      setNotice({ error: false, text: done(saved) });
+      setDraft((current) => !listAction ? emptyDraft : current.id === saved.id ? { ...current, published: false, publishAt: '' } : current);
+      message({ error: false, text: done(saved) });
       reload();
     } catch (e) {
-      setNotice({ error: true, text: errorText(e, '저장하지 못했어요. 연결과 권한을 확인한 뒤 다시 시도해 주세요.') });
+      message({ error: true, text: errorText(e, '저장하지 못했어요. 연결과 권한을 확인한 뒤 다시 시도해 주세요.') });
     } finally {
       setSaving(false);
     }
@@ -46,7 +51,7 @@ export function Notices({ client }: PageProps) {
 
   const takeDown = (n: Announcement) => {
     if (!window.confirm(`'${n.title}' 공지를 내릴까요? 내용은 초안으로 남아요.`)) return;
-    void persist({ id: n.id, title: n.title, body: n.body, published: false, publishAt: '' }, () => '공지를 내렸어요. 초안으로 남아 있어요.');
+    void persist({ id: n.id, title: n.title, body: n.body, published: false, publishAt: '' }, () => '공지를 내렸어요. 초안으로 남아 있어요.', true);
   };
 
   return (
@@ -55,6 +60,7 @@ export function Notices({ client }: PageProps) {
       <div className="admin-grid">
         <section className="admin-panel">
           <h2>공지 목록</h2>
+          <Message notice={listNotice} />
           <LoadState error={error} loading={!data} onRetry={reload} />
           {data?.length === 0 && <p>아직 등록된 공지가 없어요.</p>}
           {data && data.length > 0 && (
@@ -74,6 +80,7 @@ export function Notices({ client }: PageProps) {
                       <button type="button" aria-label={`${n.title} 수정`} disabled={saving} onClick={() => {
                         setDraft({ id: n.id, title: n.title, body: n.body, published: n.published, publishAt: toLocalInput(n.publish_at) });
                         setNotice(undefined);
+                        setEditTick((n) => n + 1);
                       }}>수정</button>
                       {n.published && <button type="button" aria-label={`${n.title} 내리기`} disabled={saving} onClick={() => takeDown(n)}>내리기</button>}
                     </span>
@@ -85,7 +92,7 @@ export function Notices({ client }: PageProps) {
         </section>
         <form className="admin-panel admin-form" onSubmit={save}>
           <h2>{draft.id ? '공지 수정' : '새 공지'}</h2>
-          <label>제목<input required maxLength={100} value={draft.title}
+          <label>제목<input ref={titleInput} required maxLength={100} value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })} disabled={saving} /></label>
           <label>내용<textarea required maxLength={2000} rows={6} value={draft.body}
             onChange={(e) => setDraft({ ...draft, body: e.target.value })} disabled={saving} /></label>

@@ -34,7 +34,7 @@ export function Users({ client, userId }: PageProps) {
         <label className="admin-search">이메일 검색<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label></div>
       <Message notice={notice} />
       {statusFor && (
-        <StatusForm user={statusFor} working={working} onCancel={() => setStatusFor(undefined)}
+        <StatusForm key={statusFor.user_id} user={statusFor} working={working} onCancel={() => setStatusFor(undefined)}
           onSubmit={async (reason) => {
             const active = statusFor.suspended;
             const ok = await run(() => setUserStatus(client, statusFor.user_id, active, reason),
@@ -48,8 +48,8 @@ export function Users({ client, userId }: PageProps) {
           <p className="admin-muted">{shown.length}명</p>
           <table className="admin-table">
             <thead><tr>
-              <th>이메일</th><th>가입일</th><th>마지막 로그인</th><th>상태</th><th>관리자</th>
-              <th className="num">연습 수</th><th>마지막 연습</th><th>최근 단계 · 구간</th><th><span className="sr-only">작업</span></th>
+              <th>이메일</th><th>작업</th><th>가입일</th><th>마지막 로그인</th><th>상태</th><th>관리자</th>
+              <th className="num">연습 수</th><th>마지막 연습</th><th>최근 단계 · 구간</th>
             </tr></thead>
             <tbody>
               {shown.map((u) => {
@@ -58,13 +58,6 @@ export function Users({ client, userId }: PageProps) {
                 return (
                   <tr key={u.user_id}>
                     <td>{u.email}{self && <small className="admin-muted"> (나)</small>}</td>
-                    <td>{formatDate(u.created_at)}</td>
-                    <td title={formatDateTime(u.last_sign_in_at)}>{formatDate(u.last_sign_in_at)}</td>
-                    <td><span className={`admin-chip admin-chip-${status}`}>{USER_STATUS_LABEL[status]}</span></td>
-                    <td>{u.is_admin ? '관리자' : '-'}</td>
-                    <td className="num">{u.sessions}</td>
-                    <td>{formatDate(u.last_practice_at)}</td>
-                    <td>{levelLabel(u.last_level)}</td>
                     <td className="admin-actions">
                       {!u.confirmed && (
                         <button type="button" disabled={working} onClick={() => void run(() => confirmUser(client, u.user_id),
@@ -76,6 +69,13 @@ export function Users({ client, userId }: PageProps) {
                         </button>
                       )}
                     </td>
+                    <td>{formatDate(u.created_at)}</td>
+                    <td title={formatDateTime(u.last_sign_in_at)}>{formatDate(u.last_sign_in_at)}</td>
+                    <td><span className={`admin-chip admin-chip-${status}`}>{USER_STATUS_LABEL[status]}</span></td>
+                    <td>{u.is_admin ? '관리자' : '-'}</td>
+                    <td className="num">{u.sessions}</td>
+                    <td>{formatDate(u.last_practice_at)}</td>
+                    <td>{levelLabel(u.last_level)}</td>
                   </tr>
                 );
               })}
@@ -98,7 +98,7 @@ function StatusForm({ user, working, onSubmit, onCancel }: {
     <form className="admin-panel admin-form" onSubmit={submit}>
       <h2>{user.email} · {title}</h2>
       <label>사유 (필수, 활동 기록에 남아요)
-        <input required minLength={2} maxLength={200} value={reason} disabled={working} onChange={(e) => setReason(e.target.value)} /></label>
+        <input autoFocus required minLength={2} maxLength={200} value={reason} disabled={working} onChange={(e) => setReason(e.target.value)} /></label>
       <div className="admin-form-actions">
         <button type="submit" className="admin-primary" disabled={working}>{working ? '처리 중' : title}</button>
         <button type="button" disabled={working} onClick={onCancel}>취소</button>
