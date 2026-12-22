@@ -79,7 +79,7 @@ function NoAssessment({ title }: { title: string }) {
   return (
     <Screen title={title} back={P.home} footer={<Button to={P.check}>나의 기억력 찾기 시작하기</Button>}>
       <h2 className="title">먼저 나의 기억력을 찾아볼까요?</h2>
-      <p className="sub">질문 16개에 답하면 나에게 맞는 훈련 단계를 알려 드려요. 10분쯤 걸려요.</p>
+      <p className="sub">질문 15~16개에 답하면 나에게 맞는 훈련 단계를 알려 드려요. 10분쯤 걸려요.</p>
     </Screen>
   );
 }

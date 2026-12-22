@@ -10,17 +10,19 @@ export function Members({ client, userId }: PageProps) {
   const [email, setEmail] = useState('');
   const [working, setWorking] = useState(false);
   const [notice, setNotice] = useState<Notice>();
+  const [listNotice, setListNotice] = useState<Notice>();
 
-  async function run(task: () => Promise<void>, done: string, fail: string) {
+  async function run(task: () => Promise<void>, done: string, fail: string, listAction = false) {
+    const message = listAction ? setListNotice : setNotice;
     setWorking(true);
-    setNotice(undefined);
+    message(undefined);
     try {
       await task();
-      setNotice({ error: false, text: done });
+      message({ error: false, text: done });
       reload();
       return true;
     } catch (e) {
-      setNotice({ error: true, text: errorText(e, fail, NOT_SIGNED_UP) });
+      message({ error: true, text: errorText(e, fail, NOT_SIGNED_UP) });
       return false;
     } finally {
       setWorking(false);
@@ -35,7 +37,7 @@ export function Members({ client, userId }: PageProps) {
 
   function remove(member: AdminMember) {
     if (!window.confirm(`${member.email} 계정의 관리자 권한을 해제할까요?`)) return;
-    void run(() => removeAdmin(client, member.user_id), `${member.email} 계정의 관리자 권한을 해제했어요.`, '관리자를 해제하지 못했어요.');
+    void run(() => removeAdmin(client, member.user_id), `${member.email} 계정의 관리자 권한을 해제했어요.`, '관리자를 해제하지 못했어요.', true);
   }
 
   return (
@@ -44,6 +46,7 @@ export function Members({ client, userId }: PageProps) {
       <div className="admin-grid">
         <section className="admin-panel">
           <h2>관리자 목록</h2>
+          <Message notice={listNotice} />
           <LoadState error={error} loading={!data} onRetry={reload} />
           {data && (
             <ul className="admin-list">

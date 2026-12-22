@@ -67,7 +67,7 @@ button.chip[aria-pressed='true'] { background: var(--primary); color: var(--on-p
 .steps > i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
 
 .tabbar {
-  position: sticky; bottom: 0; margin: 0 -8px; padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 2; position: sticky; bottom: 0; margin: 0 -8px; padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
   background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -4px 16px rgba(44, 40, 61, 0.06);
 }
@@ -75,7 +75,13 @@ button.chip[aria-pressed='true'] { background: var(--primary); color: var(--on-p
   border-radius: var(--radius); color: var(--muted); text-decoration: none; font-size: var(--fs-small); white-space: nowrap; }
 .tabbar a.active { background: var(--lavender-soft); color: var(--ink); font-weight: var(--w-bold); }
 
-.toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+@media (max-width: 767px) {
+  .screen-foot:has(+ .tabbar) { position: static; }
+  .screen-body :is(button, a, input, textarea) { scroll-margin-bottom: 112px; }
+  .tabbar a { white-space: normal; text-align: center; line-height: 1.15; min-width: 0; }
+}
+
+.toast { pointer-events: none; position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   max-width: min(440px, calc(100% - 32px)); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 16px;
   font-size: var(--fs-small); z-index: 50; box-shadow: var(--shadow); }
 .demo-badge { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-small); color: var(--primary); font-weight: var(--w-medium); }

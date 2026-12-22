@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { P } from '@/app/paths';
 import { Button, Card, Screen } from '@/design/ui';
 import { MODULES } from '@/features/assessment/data';
@@ -17,6 +17,8 @@ export default function QuickTest() {
   const [picked, setPicked] = useState<string | null>(null);
   const [right, setRight] = useState(0);
   const [seenMemo, setSeenMemo] = useState(false);
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (picked !== null) feedback.current?.scrollIntoView({ block: 'nearest' }); }, [picked]);
 
   if (i >= items.length) {
     return (
@@ -51,11 +53,11 @@ export default function QuickTest() {
         ))}
       </div>
       {picked && (
-        <Card tone={picked === it.a ? 'mint' : 'lavender'}>
+        <div ref={feedback}><Card tone={picked === it.a ? 'mint' : 'lavender'}>
           <strong>{picked === it.a ? '맞았어요!' : `괜찮아요. 정답: ${it.a}`}</strong>
           {it.fb && <p className="tr-fb">{it.fb}</p>}
           <Button onClick={() => { setI(i + 1); setPicked(null); setSeenMemo(false); }}>{i + 1 < items.length ? '다음 문제' : '결과 보기'}</Button>
-        </Card>
+        </Card></div>
       )}
       </>}
     </Screen>

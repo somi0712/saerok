@@ -74,6 +74,7 @@ function Login() {
         <div className="stack">
           <h2 className="title">{signup ? '새록 계정을 만들어요' : '로그인하고 내 기록을 이어가요'}</h2>
           <p className="sub">로그인하면 이 브라우저에서 계정별로 연습과 일기를 저장하고 확인할 수 있어요.</p>
+          {next !== P.home && <p role="status" className="small">선택한 기능은 로그인 후 바로 이어서 이용할 수 있어요.</p>}
         </div>
         <Card>
           {database ? <form className="stack account-form" onSubmit={submit}>

@@ -22,8 +22,10 @@ export const greeting = (a: { userId: string | null; name: string | null }) =>
 /** 계정 정보 바꾸기 (설정의 이름, 보호자 연락처). 성공하면 onAuthStateChange(USER_UPDATED)로 화면이 바뀐다. */
 export async function saveAccountInfo(data: { name?: string; guardian_phone?: string | null }) {
   if (!database || !account.userId) return false;
-  const { error } = await database.auth.updateUser({ data });
-  return !error;
+  try {
+    const { error } = await database.auth.updateUser({ data });
+    return !error;
+  } catch { return false; }
 }
 
 export function useAccountSession() {
