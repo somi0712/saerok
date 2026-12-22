@@ -173,6 +173,7 @@ export function TalkScreen() {
 
   const listen = () => {
     if (!SR || busy || listening) return;
+    const listenTurn = ++question.current; // invalidate pending read-aloud idle callback before cancelling speech
     finishSpeech.current?.();
     tts?.cancel();
     clearIdle();
@@ -187,9 +188,13 @@ export function TalkScreen() {
       const hit = opts.findIndex((o) => o.k.some((k) => said.includes(k)));
       answer(hit < 0 ? opts.length - 1 : hit, said);
     };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    try { rec.start(); setListening(true); } catch { setListening(false); }
+    const ended = () => {
+      setListening(false);
+      if (listenTurn === question.current) startIdle();
+    };
+    rec.onend = ended;
+    rec.onerror = ended;
+    try { rec.start(); setListening(true); } catch { ended(); }
   };
 
   const toggleSound = () => {

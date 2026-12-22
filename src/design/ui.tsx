@@ -84,7 +84,7 @@ export function Screen({ title, back, brand, tabs, help = true, footer, children
   useEffect(() => {
     document.title = title && title !== '새록' ? `${title} · 새록` : '새록';
   }, [title]);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname, title]);
   return (
     <div className={brand ? "screen screen-wide" : "screen"}>
       <header className="screen-top">
