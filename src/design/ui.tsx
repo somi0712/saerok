@@ -126,7 +126,7 @@ export function SiteHeader() {
           <img src="/icon.svg" alt="" width="34" height="34" />
           새록
         </Link>
-        {onboarded && (
+        {(onboarded || userId) && (
           <>
             <TabBar desktop />
             <div className="site-account">

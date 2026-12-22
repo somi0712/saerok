@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, useLocation, useRoutes, type RouteObject } from 'react-router-dom';
-import { P } from './paths';
+import { P, needsGuestOnboarding } from './paths';
 import { Welcome } from './Welcome';
 import { useApp } from '@/store/state';
 import { useAccount, useAccountSession } from '@/store/account';
@@ -31,6 +31,7 @@ function Routes() {
   const pet = useApp((s) => s.pet.kind);
   const { pathname, search } = useLocation();
   const { ready, userId } = useAccount();
+  const needsOnboarding = needsGuestOnboarding(onboarded, userId);
   useEffect(() => {
     document.documentElement.dataset.font = String(fontSize);
   }, [fontSize]);
@@ -42,13 +43,13 @@ function Routes() {
   const element = useRoutes([...featureRoutes, { path: '*', element: <NotReady /> }]);
   const needsAccount = PRIVATE.some((p) => pathname === p || pathname.startsWith(p + '/'));
   const finishedGuestTest = isGuestTestPath(pathname) && hasUsedGuestTest() && !canSeeGuestResult(pathname);
-  if (!ready && (needsAccount || isGuestTestPath(pathname) || pathname === P.login)) {
+  if (!ready && (needsAccount || isGuestTestPath(pathname) || pathname === P.login || (needsOnboarding && !OPEN_BEFORE_ONBOARDING.some((p) => pathname.startsWith(p))))) {
     return <Screen title="로그인 확인"><p role="status">계정을 확인하고 있어요.</p></Screen>;
   }
   if (!userId && (needsAccount || finishedGuestTest)) return <Navigate to={loginLink(pathname + search)} replace />;
   if (userId && needsAccount) return <><SiteHeader />{element}</>;
-  if (!onboarded && pathname === P.home) return <Welcome />;
-  if (!onboarded && !OPEN_BEFORE_ONBOARDING.some((p) => pathname.startsWith(p)) && featureRoutes.some((r) => r.path === P.start)) {
+  if (needsOnboarding && pathname === P.home) return <Welcome />;
+  if (needsOnboarding && !OPEN_BEFORE_ONBOARDING.some((p) => pathname.startsWith(p)) && featureRoutes.some((r) => r.path === P.start)) {
     return <Navigate to={P.start} replace />;
   }
   return <><SiteHeader />{element}</>;

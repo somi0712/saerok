@@ -66,3 +66,7 @@ export const TABS = [
   { to: P.analysis, label: '분석', icon: 'chart' },
   { to: P.quick, label: '간단 테스트', icon: 'grid' },
 ] as const;
+
+// A signed-in user may be visiting from a new browser without local onboarding preferences.
+// Login and explicit consent gates still apply independently of the guest welcome flow.
+export const needsGuestOnboarding = (onboarded: boolean, userId: string | null) => !onboarded && !userId;
