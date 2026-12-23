@@ -99,3 +99,8 @@
   .ob-web-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
   .ob-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.ob-intro { list-style: none; padding: 0; margin: 0; }
+.ob-intro-step { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.ob-intro-step > span:last-child { display: grid; gap: var(--sp-1); }
+.ob-intro-ico { flex: none; display: inline-grid; place-items: center; width: calc(40px * var(--icon-scale, 1)); height: calc(40px * var(--icon-scale, 1)); border-radius: 50%; background: var(--lavender); color: var(--primary); }
+.ob-font-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

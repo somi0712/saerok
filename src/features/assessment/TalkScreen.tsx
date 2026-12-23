@@ -8,37 +8,68 @@ import './assessment.css';
 // 부정적 피드백 금지, 한 번에 질문 하나, 작은 대답에도 즉각 칭찬. 점수는 보여 주지 않는다.
 const IDLE_MS = 7000;
 const IDLE_TEXT = '천천히 생각하셔도 돼요. 편하게 떠오르는 대로 말씀해 주세요.';
-const END_TEXT = '오늘 이야기 나눠 주셔서 고마워요. 친구분과 즐거운 오후 보내세요.';
+const END_TEXT = '오늘 이야기 나눠 주셔서 고마워요. 편안한 하루 보내세요.';
 
-interface Reply { t: string; k: string[]; r: string }
-interface Turn { q: string; a: Reply[] }
+// 2차 수정(12/23): 정해 둔 세 가지 대답 중에서 고르게 하면 내 상황과 맞지 않을 때가 있어,
+// 네/아니요(OX)로 답할 수 있는 질문과 내 말로 직접 쓰는 질문으로만 대화한다.
+export interface TalkMemory { plan?: string }
+export type Turn =
+  | { kind: 'ox'; q: (m: TalkMemory) => string; r: (yes: boolean, m: TalkMemory) => string }
+  | { kind: 'text'; q: (m: TalkMemory) => string; placeholder: string; r: (text: string, m: TalkMemory) => string };
 interface Msg { who: 'ai' | 'me'; text: string }
 
-function script(today = new Date()): Turn[] {
-  const fmt = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
-  const wrong = new Date(today.getTime() - 3 * 864e5);
-  const t = fmt(today);
+const DONT_KNOW = /모르|몰라|기억\s*안|생각\s*안/;
+/** 말로 한 대답을 네/아니요로 읽는다. 알 수 없으면 null */
+export function yesNoOf(said: string): boolean | null {
+  const t = said.replace(/\s/g, '');
+  if (/아니|안했|안먹|못했|못먹|없어|없습|싫/.test(t)) return false;
+  if (/^(네|넵|예|응|어|그래|맞아|했|먹었|있어|있습|좋아)/.test(t) || /(했어|했어요|먹었어|먹었어요|있어|있어요)$/.test(t)) return true;
+  return null;
+}
+/** 두 글자 이상 낱말이 하나라도 겹치면 떠올린 것으로 본다 */
+export const recalls = (said: string, target: string) => {
+  const words = (x: string) => x.replace(/[.,!?~]/g, ' ').split(/\s+/).map((w) => w.replace(/(에서|에게|으로|를|을|이|가|은|는|에|와|과|랑|하고|만나기|만나러|만나)$/, '')).filter((w) => w.length >= 2);
+  const t = words(target);
+  return words(said).some((w) => t.some((x) => x.includes(w) || w.includes(x)));
+};
+
+export function script(today = new Date()): Turn[] {
+  const t = `${today.getMonth() + 1}월 ${today.getDate()}일`;
+  const PRACTICE_PLAN = '오후 3시에 복지관에서 친구 만나기';
   return [
-    { q: '좋은 아침이에요. 오늘 햇살이 아주 따뜻한데, 식사는 맛있게 드셨어요?', a: [
-      { t: '응, 아침에 누룽지를 먹었어', k: ['누룽지', '먹었'], r: '따뜻한 누룽지 드셨군요. 속이 편안하셨겠어요.' },
-      { t: '아직 못 먹었어', k: ['아직', '못', '안 먹'], r: '그러셨군요. 이따가 따뜻한 걸로 꼭 챙겨 드세요.' },
-      { t: '잘 모르겠어요', k: ['모르'], r: '괜찮아요. 금방 떠오르지 않을 때도 있죠.' } ] },
-    { q: '벌써 단풍이 예쁘게 물드는 계절이에요. 혹시 오늘이 며칠인지 기억나시나요?', a: [
-      { t: `${t}인가?`, k: [`${today.getDate()}일`], r: `맞아요. ${t}이에요. 기억력이 아주 또렷하시네요.` },
-      { t: `${fmt(wrong)}인가?`, k: [`${wrong.getDate()}일`], r: `아, 요즘 날이 비슷해서 헷갈리실 수 있죠. 오늘은 ${t}이에요. 저도 가끔 날짜를 헷갈려요. 괜찮아요.` },
-      { t: '잘 모르겠어요', k: ['모르'], r: `괜찮아요. 오늘은 ${t}이에요. 저도 가끔 날짜를 깜빡해요.` } ] },
-    { q: '오늘 오후에 약속이나 계획 있으신가요?', a: [
-      { t: '오후 3시에 복지관 가서 친구 만나기로 했어', k: ['3시', '세 시', '복지관', '친구'], r: '친구를 만나시는 날이군요. 3시, 복지관, 친구와의 만남이라니 정말 즐거운 시간이 되겠어요.' },
-      { t: '특별한 계획은 없어', k: ['없'], r: '편히 쉬는 날도 좋죠. 연습 삼아 하나만 기억해 주세요. 오후 3시, 복지관에서 친구 만나기예요.' },
-      { t: '잘 모르겠어요', k: ['모르'], r: '괜찮아요. 연습 삼아 하나만 기억해 주세요. 오후 3시, 복지관에서 친구 만나기예요.' } ] },
-    { q: '복지관 가시는 길에 과일도 사 드시면 좋겠어요. 요즘 제철인 가을 과일 두 가지만 말씀해 주시겠어요?', a: [
-      { t: '사과와 배', k: ['사과', '배'], r: '사과랑 배, 둘 다 달콤하고 맛있죠. 잘 말씀해 주셨어요.' },
-      { t: '감이랑 귤', k: ['감', '귤'], r: '감이랑 귤, 요즘 정말 맛있을 때예요. 잘 말씀해 주셨어요.' },
-      { t: '잘 모르겠어요', k: ['모르'], r: '괜찮아요. 요즘은 사과, 배, 감이 참 맛있어요.' } ] },
-    { q: '아까 오늘 몇 시에 누구를 만나러 가신다고 하셨죠?', a: [
-      { t: '3시에 친구 만나러 가', k: ['3시', '세 시', '친구'], r: '맞아요. 3시에 복지관에서 친구를 만나시죠. 기억력이 정말 꼼꼼하시네요.' },
-      { t: '5시에 딸 만나러 가', k: ['5시', '다섯 시', '딸'], r: '아, 헷갈리실 수 있죠. 3시에 복지관에서 친구를 만나신다고 하셨어요. 저도 가끔 약속 시간을 헷갈려요. 괜찮아요.' },
-      { t: '잘 모르겠어요', k: ['모르'], r: '괜찮아요. 3시에 복지관에서 친구를 만나신다고 하셨어요. 천천히 떠올려 주셔서 고마워요.' } ] },
+    { kind: 'ox', q: () => '안녕하세요. 오늘 아침 식사는 하셨어요?',
+      r: (yes) => yes ? '잘 챙겨 드셨군요. 든든하시겠어요.' : '그러셨군요. 이따가 따뜻한 걸로 꼭 챙겨 드세요.' },
+    { kind: 'text', q: () => '오늘이 몇 월 며칠인지 적어 주시겠어요?', placeholder: '예: 12월 23일',
+      r: (text) => {
+        const m = text.match(/(\d{1,2})\s*월\D*(\d{1,2})/) ?? text.match(/(\d{1,2})\s*[./-]\s*(\d{1,2})/);
+        if (m && Number(m[1]) === today.getMonth() + 1 && Number(m[2]) === today.getDate()) return `맞아요. 오늘은 ${t}이에요. 날짜를 또렷하게 기억하시네요.`;
+        if (DONT_KNOW.test(text) || !m) return `괜찮아요. 오늘은 ${t}이에요. 저도 가끔 날짜를 깜빡해요.`;
+        return `요즘 날이 비슷해서 헷갈릴 수 있죠. 오늘은 ${t}이에요. 괜찮아요.`;
+      } },
+    { kind: 'ox', q: () => '오늘이나 내일, 약속이나 해야 할 일이 있으세요?',
+      r: (yes, m) => {
+        if (yes) return '좋아요. 그 일을 다음 질문에서 짧게 적어 주세요.';
+        m.plan = PRACTICE_PLAN;
+        return `편히 쉬는 날도 좋죠. 연습 삼아 하나만 기억해 주세요. ${PRACTICE_PLAN}예요.`;
+      } },
+    { kind: 'text', q: (m) => m.plan ? `방금 기억해 달라고 한 약속을 한 번 소리 내어 읽고 적어 주세요.` : '어떤 약속이나 할 일인지, 언제·어디서인지 짧게 적어 주세요.',
+      placeholder: '예: 오후 3시 복지관에서 친구 만나기',
+      r: (text, m) => {
+        if (!m.plan && (DONT_KNOW.test(text) || !text.trim())) {
+          m.plan = PRACTICE_PLAN;
+          return `괜찮아요. 그럼 연습 삼아 하나만 기억해 주세요. ${PRACTICE_PLAN}예요. 조금 뒤에 다시 여쭤볼게요.`;
+        }
+        if (!m.plan) m.plan = text.trim();
+        return `‘${m.plan}’, 잘 기억해 둘게요. 조금 뒤에 다시 여쭤볼게요.`;
+      } },
+    { kind: 'text', q: () => '요즘 드시고 싶은 음식이나 제철 과일을 두 가지만 적어 주세요.', placeholder: '예: 귤, 군고구마',
+      r: (text) => DONT_KNOW.test(text) || !text.trim() ? '괜찮아요. 요즘은 귤이랑 군고구마가 참 맛있어요.' : `${text.trim()}, 생각만 해도 맛있겠어요. 잘 떠올리셨어요.` },
+    { kind: 'text', q: () => '아까 말씀하신 약속을 다시 떠올려 적어 주시겠어요?', placeholder: '떠오르는 만큼 적어 주세요',
+      r: (text, m) => {
+        const plan = m.plan ?? PRACTICE_PLAN;
+        if (!DONT_KNOW.test(text) && recalls(text, plan)) return `맞아요. ‘${plan}’였어요. 정말 꼼꼼하게 기억하셨어요.`;
+        return `괜찮아요. ‘${plan}’였어요. 천천히 떠올려 주셔서 고마워요.`;
+      } },
   ];
 }
 
@@ -64,6 +95,8 @@ export function TalkScreen() {
   const [busy, setBusy] = useState(true);
   const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
+  const [draft, setDraft] = useState('');
+  const memory = useRef<TalkMemory>({});
   const lastAi = useRef('');
   const finishSpeech = useRef<(() => void) | undefined>();
   const recognition = useRef<{ abort: () => void }>();
@@ -131,7 +164,7 @@ export function TalkScreen() {
       return;
     }
     const turn = ++question.current;
-    const shown = await show(turns[i].q);
+    const shown = await show(turns[i].q(memory.current));
     if (!shown) return;
     // 읽는 동안에도 바로 대답할 수 있고, 다 읽은 뒤부터 7초 기다린다.
     setBusy(false);
@@ -145,6 +178,8 @@ export function TalkScreen() {
     recognition.current?.abort();
     tts?.cancel();
     setMsgs([]);
+    setDraft('');
+    memory.current = {};
     setTyping(false);
     setBusy(true);
     ask(0);
@@ -157,16 +192,23 @@ export function TalkScreen() {
 
   useEffect(() => { logEnd.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [msgs, typing]);
 
-  const answer = async (i: number, heard?: string) => {
+  /** 네/아니요 또는 직접 쓴 말로 대답한다 */
+  const answer = async (input: { yes: boolean } | { text: string }, shownText?: string) => {
     if (busy || idx >= turns.length) return;
+    const turn = turns[idx];
+    if ('text' in input && !input.text.trim()) return;
     setBusy(true);
     question.current++;
     clearIdle();
     tts?.cancel();
-    const a = turns[idx].a[i];
-    setMsgs((m) => [...m, { who: 'me', text: heard || a.t }]);
+    const mine = shownText ?? ('yes' in input ? (input.yes ? '⭕ 네' : '❌ 아니요') : input.text.trim());
+    setMsgs((m) => [...m, { who: 'me', text: mine }]);
+    setDraft('');
+    const reply = turn.kind === 'ox'
+      ? turn.r('yes' in input ? input.yes : yesNoOf(input.text) ?? false, memory.current)
+      : turn.r('text' in input ? input.text : input.yes ? '네' : '아니요', memory.current);
     const my = run.current;
-    if (!(await say(a.r))) return;
+    if (!(await say(reply))) return;
     await sleep(500);
     if (my === run.current) ask(idx + 1);
   };
@@ -184,9 +226,13 @@ export function TalkScreen() {
     rec.onresult = (e: { results: { 0: { transcript: string } }[] }) => {
       const said = e.results[0][0].transcript.trim();
       if (!said) return;
-      const opts = turns[idx].a;
-      const hit = opts.findIndex((o) => o.k.some((k) => said.includes(k)));
-      answer(hit < 0 ? opts.length - 1 : hit, said);
+      if (turns[idx].kind === 'ox') {
+        const yes = yesNoOf(said);
+        if (yes === null) { setDraft(said); return; } // 네/아니요로 알아듣지 못하면 버튼을 눌러 달라고 남겨 둔다
+        answer({ yes }, said);
+      } else {
+        answer({ text: said });
+      }
     };
     const ended = () => {
       setListening(false);
@@ -227,11 +273,25 @@ export function TalkScreen() {
       </div>
       <div className="stack">
         {busy && !typing && msgs.length > 0 && <Button variant="secondary" onClick={() => { finishSpeech.current?.(); tts?.cancel(); }}>읽기 건너뛰기</Button>}
-        {!done && idx < turns.length && turns[idx].a.map((a, i) => (
-          <button key={a.t} type="button" className="choice" disabled={busy || listening} onClick={() => answer(i)}>
-            <strong>{a.t}</strong>
-          </button>
-        ))}
+        {!done && idx < turns.length && turns[idx].kind === 'ox' && (
+          <div className="as-ox" role="group" aria-label="네 또는 아니요로 대답하기">
+            <button type="button" className="choice as-ox-yes" disabled={busy || listening} onClick={() => answer({ yes: true })}><strong>⭕ 네</strong></button>
+            <button type="button" className="choice as-ox-no" disabled={busy || listening} onClick={() => answer({ yes: false })}><strong>❌ 아니요</strong></button>
+            {draft && <p className="small" role="status">‘{draft}’라고 들었어요. 네 또는 아니요를 눌러 주세요.</p>}
+          </div>
+        )}
+        {!done && idx < turns.length && (() => { const turn = turns[idx]; return turn.kind === 'text' ? (
+          <form className="as-write" onSubmit={(e) => { e.preventDefault(); answer({ text: draft }); }}>
+            <label className="small" htmlFor="talk-input">내 말로 대답하기</label>
+            <textarea id="talk-input" rows={2} value={draft} placeholder={turn.placeholder} disabled={busy || listening}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); answer({ text: draft }); } }} />
+            <div className="as-write-actions">
+              <Button onClick={() => answer({ text: draft })} disabled={busy || listening || !draft.trim()}>보내기</Button>
+              <Button variant="ghost" onClick={() => answer({ text: '잘 모르겠어요' })} disabled={busy || listening}>잘 모르겠어요</Button>
+            </div>
+          </form>
+        ) : null; })()}
         {!done && SR && (
           <Button variant="secondary" onClick={listen} disabled={busy || listening}>
             <Icon name="mic" /> {listening ? '듣는 중…' : '말로 대답하기'}
@@ -242,7 +302,7 @@ export function TalkScreen() {
           <Button variant="secondary" to={P.home}>홈으로</Button>
         </>}
       </div>
-      <p className="small">정해진 대본으로 진행되는 데모예요.</p>
+      <p className="small">정해진 질문 순서로 진행되는 데모예요. 네·아니요로 답하거나 내 말로 적어 주세요.</p>
     </Screen>
   );
 }

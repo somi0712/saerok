@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { greeting, useAccount } from '@/store/account';
+import { getGuestAssessment, hasUsedGuestTest } from '@/store/guestTrial';
+import { loginLink } from '@/features/account/routes';
 import { AnnouncementFeed } from '@/features/announcements/AnnouncementFeed';
 import { Button, Card, Icon, PET_NAMES, PetArt, Ring, Screen, toast } from '@/design/ui';
 import { useApp, WEEKDAYS } from '@/store/state';
@@ -43,7 +45,7 @@ export function Home() {
   const done = practicedWeekdays(s.sessions);
   // 계획한 요일 + 계획 밖에 연습한 요일도 함께 보여 준다
   const shownDays = WEEKDAYS.filter((d) => days.includes(d) || done.has(d));
-  const last = s.assessments[s.assessments.length - 1];
+  const last = s.assessments[s.assessments.length - 1] ?? getGuestAssessment()?.assessment;
   const showReview = s.plan.goals.length > 0 && s.plan.at && (!reviewedAt || Date.now() - Date.parse(reviewedAt) > SIX_DAYS)
     && Date.now() - Date.parse(s.plan.at) > 86_400_000;
 
@@ -122,11 +124,25 @@ export function Home() {
           <span><strong>훈련하기</strong><span>영역과 레벨 1–10(입문·중급·고난도)을 골라 문제를 풀어요</span></span>
           <span className="pr-go"><Icon name="back" /></span>
         </Link>
-        <Link to={last ? P.checkResult : P.check} className="card pr-link">
-          <span className="pr-ico" aria-hidden="true">5</span>
-          <span><strong>나의 기억력 찾기</strong><span>{last ? `지난 결과 ${last.level}단계 · 결과지 보기` : '다섯 영역을 살펴보고 시작 레벨을 받아요'}</span></span>
-          <span className="pr-go"><Icon name="back" /></span>
-        </Link>
+        {last ? (
+          <Link to={P.checkResult} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">{last.level}</span>
+            <span><strong>나의 기억 단계</strong><span>{`최근 테스트 결과 ${last.level}단계 · 결과지 보기`}</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        ) : !userId && hasUsedGuestTest() ? (
+          <Link to={loginLink(P.check)} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">5</span>
+            <span><strong>게스트 테스트를 완료했어요</strong><span>로그인하고 내 기억 단계를 다시 찾아요</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        ) : (
+          <Link to={P.check} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">5</span>
+            <span><strong>처음 테스트를 아직 안 했어요</strong><span>15문제로 나에게 맞는 시작 단계를 찾아요</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        )}
       </div>
     </Screen>
   );

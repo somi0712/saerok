@@ -4,12 +4,12 @@ import { Button, Card, Icon, Screen, toast } from '@/design/ui';
 import { P } from '@/app/paths';
 import { database } from '@/data/announcements';
 import { saveAccountInfo, useAccount } from '@/store/account';
-import { app, useApp, type FontSize } from '@/store/state';
+import { app, useApp, FONT_SIZES } from '@/store/state';
+import { FONT_LABEL } from '@/features/onboarding/tour';
 import { CLOUD_NOTICE, disableCloud, enableCloud } from '@/store/cloudSync';
 import { formatPhone } from './logic';
 import './records.css';
 
-const SIZES: [FontSize, string][] = [[20, '보통'], [22, '크게'], [24, '더 크게']];
 const RATES: [number, string][] = [[0.75, '느리게'], [0.85, '보통'], [1, '조금 빠르게']];
 
 /** 기획안 10-1 S01 정서 안전: 상담 안내 */
@@ -106,8 +106,8 @@ export default function Settings() {
 
       <Card>
         <p className="rs-h" id="fs-l">글자 크기</p>
-        <div className="rs-seg" role="group" aria-labelledby="fs-l">
-          {SIZES.map(([v, l]) => (
+        <div className="rs-seg rs-seg-5" role="group" aria-labelledby="fs-l">
+          {FONT_SIZES.map((v) => [v, FONT_LABEL[v]] as const).map(([v, l]) => (
             <button key={v} type="button" aria-pressed={settings.fontSize === v} onClick={() => setSettings({ fontSize: v })}>{settings.fontSize === v && <Icon name="check" size={20} />}{l}</button>
           ))}
         </div>

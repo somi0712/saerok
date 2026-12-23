@@ -2,7 +2,6 @@ import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router-do
 import { P } from '@/app/paths';
 import { useApp } from '@/store/state';
 import { AreaPath, Lesson, TrainingHub } from './screens';
-import QuickTest from './QuickTest';
 import DiaryLesson from './DiaryLesson';
 
 // 결과를 기록에 남기는 훈련은 연습과 같이 이용 동의 뒤에만 연다 (AGENTS.md)
@@ -15,7 +14,7 @@ function ConsentGate() {
 export const routes: RouteObject[] = [
   { path: P.training, element: <TrainingHub /> },
   { path: `${P.trainingArea}/:area`, element: <AreaPath /> },
-  { path: P.quick, element: <QuickTest /> },
+  { path: P.quick, element: <Navigate to={P.training} replace /> }, // 간단 테스트는 2차 수정에서 없앴다
   {
     element: <ConsentGate />,
     children: [

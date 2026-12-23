@@ -3,7 +3,11 @@ import { useSyncExternalStore } from 'react';
 // 여러 기능이 함께 읽는 앱 상태. 기능 하나만 쓰는 상태는 그 기능 폴더에서 createPersisted 로 만든다.
 // ponytail: 기기 안 localStorage 저장 — 계정·가족 실시간 공유가 필요해지면 서버 저장소로 옮긴다.
 
-export type FontSize = 20 | 22 | 24;
+/** 글자 크기 단계 (2차 수정: 폰에서 한 화면에 문제가 다 보이도록 보통보다 작은 두 단계를 더했다) */
+export type FontSize = 16 | 18 | 20 | 22 | 24;
+export const FONT_SIZES: FontSize[] = [16, 18, 20, 22, 24];
+/** 단계별 본문 글자 크기(px) — design/tokens.css 의 :root[data-font] 와 같은 값 */
+export const FONT_PX: Record<FontSize, number> = { 16: 13, 18: 14.5, 20: 16, 22: 18, 24: 20 };
 export type PetKind = 'mongle' | 'saebom' | 'banjjak';
 export type ModuleId = 'A' | 'B' | 'C' | 'D' | 'E';
 

@@ -30,7 +30,7 @@ export function Consent() {
     app.set((s) => ({ ...s, consent: { use, share: shareOk, research, cloud: prev.cloud || (Boolean(userId) && cloud), at: new Date().toISOString() } }));
     if (share && !shareOk) toast('가족 공유는 잠시 미뤄 둘게요. 설정에서 언제든 켤 수 있어요.');
     const resume = state?.resume;
-    nav(typeof resume === 'string' && (resume.startsWith(P.lesson + '/') || resume.startsWith(P.diaryLesson + '/')) ? resume : P.practice, { replace: true });
+    nav(typeof resume === 'string' && (resume === P.check || resume === P.checkResult || resume.startsWith(P.lesson + '/') || resume.startsWith(P.diaryLesson + '/')) ? resume : P.practice, { replace: true });
   };
 
   return (
@@ -80,7 +80,7 @@ export function Consent() {
   );
 }
 
-const FONT_NEXT: Record<FontSize, FontSize> = { 20: 22, 22: 24, 24: 24 };
+const FONT_NEXT: Record<FontSize, FontSize> = { 16: 18, 18: 20, 20: 22, 22: 24, 24: 24 };
 
 // 03 편안하게 준비하기 (F00 지각 확인 · F00-RT 반응시간 기준선) — 하단 탭: 연습
 export function Prepare() {
@@ -136,11 +136,6 @@ export function Prepare() {
 
       <div className="stack pr-web-extras">
         <strong>다른 연습</strong>
-        <Link to={P.check} className="card pr-link">
-          <span className="pr-ico" aria-hidden="true">A–E</span>
-          <span><strong>나의 기억력 찾기</strong><span>다섯 영역을 살펴봐요</span></span>
-          <span className="pr-chev"><Icon name="next" /></span>
-        </Link>
         <Link to={P.training} className="card pr-link">
           <span className="pr-ico" aria-hidden="true"><Icon name="sprout" /></span>
           <span><strong>단계별 훈련</strong><span>나의 단계에 맞춘 연습</span></span>

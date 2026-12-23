@@ -1,6 +1,6 @@
 import type { FontSize } from '@/store/state';
 
-export const FONT_LABEL: Record<FontSize, string> = { 20: '보통', 22: '크게', 24: '아주 크게' };
+export const FONT_LABEL: Record<FontSize, string> = { 16: '아주 작게', 18: '작게', 20: '보통', 22: '크게', 24: '아주 크게' };
 
 export const AGE_BANDS = ['10대', '20대', '30대', '40대', '50대', '60대', '70대', '80대', '90대', '100세 이상', '선택 안 함'];
 export const GENDERS = ['여성', '남성', '비공개'];

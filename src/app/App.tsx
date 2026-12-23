@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, useLocation, useRoutes, type RouteObject } from 'react-router-dom';
 import { P, needsGuestOnboarding } from './paths';
-import { Welcome } from './Welcome';
 import { useApp } from '@/store/state';
 import { useAccount, useAccountSession } from '@/store/account';
 import { canSeeGuestResult, hasUsedGuestTest, isGuestTestPath } from '@/store/guestTrial';
@@ -48,7 +47,6 @@ function Routes() {
   }
   if (!userId && (needsAccount || finishedGuestTest)) return <Navigate to={loginLink(pathname + search)} replace />;
   if (userId && needsAccount) return <><SiteHeader />{element}</>;
-  if (needsOnboarding && pathname === P.home) return <Welcome />;
   if (needsOnboarding && !OPEN_BEFORE_ONBOARDING.some((p) => pathname.startsWith(p)) && featureRoutes.some((r) => r.path === P.start)) {
     return <Navigate to={P.start} replace />;
   }

@@ -4,6 +4,7 @@ export const P = {
   // 체험 시작 (onboarding)
   login: '/login',
   start: '/start', //               13 로그인과 데모 시작
+  intro: '/start/intro', //         앱 설명 → 나의 기억력 찾기 (2차 수정: 로그인 → 앱 설명 → 테스트 → 홈)
   fontSize: '/start/font', //       14 글자 크기 선택
   profile: '/start/profile', //     15 이름·연령대·성별
   method: '/start/method', //       16 나를 아는 정도 (기억 방법 친숙도)
@@ -55,16 +56,16 @@ export const P = {
   help: '/help', //                 12 도움과 쉬어가기
   rest: '/rest', //                 잠깐 쉬어가기 (밤하늘 · 오늘 해볼 쉼)
   analysis: '/analysis', //         분석: 5개 영역 점수 · 종합 점수 · 추천 레벨 (하단 탭)
-  quick: '/quick', //               간단 테스트: 빠른 체험 → 기초 테스트 (하단 탭)
+  quick: '/quick', //               (없앤 간단 테스트 — 예전 주소는 훈련하기로 보낸다)
 } as const;
 
 export const TABS = [
-  // 노션 「유저 플로우와 정보 구조」 하단 메뉴 배치안: 홈 · 기록 · 펫 관리 · 분석 · 간단 테스트
+  // 노션 「유저 플로우와 정보 구조」 하단 메뉴 배치안. 2차 수정(12/23): 나의 기억력 찾기를 처음 시작 흐름으로 옮기고 간단 테스트 탭을 훈련하기로 바꿨다
   { to: P.home, label: '홈', icon: 'home' },
   { to: P.records, label: '기록', icon: 'book' },
   { to: P.petCare, label: '펫 관리', icon: 'heart' },
   { to: P.analysis, label: '분석', icon: 'chart' },
-  { to: P.quick, label: '간단 테스트', icon: 'grid' },
+  { to: P.training, label: '훈련하기', icon: 'grid' },
 ] as const;
 
 // A signed-in user may be visiting from a new browser without local onboarding preferences.
