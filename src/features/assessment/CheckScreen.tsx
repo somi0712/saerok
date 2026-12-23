@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { Button, Card, Icon, Screen, Steps, toast } from '@/design/ui';
-import { app, createPersisted, uid, type Assessment, type ModuleId, type PracticeSession } from '@/store/state';
+import { app, createPersisted, uid, useApp, type Assessment, type ModuleId, type PracticeSession } from '@/store/state';
 import { getAccount, useAccount } from '@/store/account';
 import { clearGuestPreview, finishGuestTest, setGuestAssessment } from '@/store/guestTrial';
 import { loginLink } from '@/features/account/routes';
@@ -60,7 +60,14 @@ function complete(answers: Answer[]) {
   return true;
 }
 
+/** 결과를 기록에 남기므로 연습·훈련과 같이 이용 동의 뒤에만 테스트를 연다 (AGENTS.md) */
 export function CheckScreen() {
+  const consented = useApp((s) => s.consent.use);
+  if (!consented) return <Navigate to={P.consent} state={{ resume: P.check }} replace />;
+  return <CheckFlow />;
+}
+
+function CheckFlow() {
   const nav = useNavigate();
   const { userId } = useAccount();
   const questions = useMemo(() => pickTest(seenTest.get().ids).map((q) => ({ ...q, options: q.order ?? shuffle([q.a, ...q.o]) })), []);

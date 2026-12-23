@@ -38,6 +38,16 @@ describe('캐릭터 대화 (OX · 직접 쓰기)', () => {
     expect(recall.r('모르겠어요', m)).toContain('괜찮아요');
   });
 
+  it('약속을 적을 때 잘 모르겠다고 하면 연습용 약속을 쓰고, 마지막에 모르겠다고 하면 맞았다고 하지 않는다', () => {
+    const m: TalkMemory = {};
+    const [, , hasPlan, writePlan, , recall] = turns;
+    if (hasPlan.kind !== 'ox' || writePlan.kind !== 'text' || recall.kind !== 'text') throw new Error('순서');
+    hasPlan.r(true, m);
+    expect(writePlan.r('잘 모르겠어요', m)).toContain('복지관');
+    expect(m.plan).toContain('복지관');
+    expect(recall.r('잘 모르겠어요', m)).toContain('괜찮아요');
+  });
+
   it('약속이 없다고 하면 연습용 약속을 기억하게 한다', () => {
     const m: TalkMemory = {};
     const hasPlan = turns[2];

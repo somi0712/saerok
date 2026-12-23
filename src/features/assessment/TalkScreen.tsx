@@ -55,7 +55,11 @@ export function script(today = new Date()): Turn[] {
     { kind: 'text', q: (m) => m.plan ? `방금 기억해 달라고 한 약속을 한 번 소리 내어 읽고 적어 주세요.` : '어떤 약속이나 할 일인지, 언제·어디서인지 짧게 적어 주세요.',
       placeholder: '예: 오후 3시 복지관에서 친구 만나기',
       r: (text, m) => {
-        if (!m.plan) m.plan = text.trim() || PRACTICE_PLAN;
+        if (!m.plan && (DONT_KNOW.test(text) || !text.trim())) {
+          m.plan = PRACTICE_PLAN;
+          return `괜찮아요. 그럼 연습 삼아 하나만 기억해 주세요. ${PRACTICE_PLAN}예요. 조금 뒤에 다시 여쭤볼게요.`;
+        }
+        if (!m.plan) m.plan = text.trim();
         return `‘${m.plan}’, 잘 기억해 둘게요. 조금 뒤에 다시 여쭤볼게요.`;
       } },
     { kind: 'text', q: () => '요즘 드시고 싶은 음식이나 제철 과일을 두 가지만 적어 주세요.', placeholder: '예: 귤, 군고구마',
@@ -63,7 +67,7 @@ export function script(today = new Date()): Turn[] {
     { kind: 'text', q: () => '아까 말씀하신 약속을 다시 떠올려 적어 주시겠어요?', placeholder: '떠오르는 만큼 적어 주세요',
       r: (text, m) => {
         const plan = m.plan ?? PRACTICE_PLAN;
-        if (recalls(text, plan)) return `맞아요. ‘${plan}’였어요. 정말 꼼꼼하게 기억하셨어요.`;
+        if (!DONT_KNOW.test(text) && recalls(text, plan)) return `맞아요. ‘${plan}’였어요. 정말 꼼꼼하게 기억하셨어요.`;
         return `괜찮아요. ‘${plan}’였어요. 천천히 떠올려 주셔서 고마워요.`;
       } },
   ];

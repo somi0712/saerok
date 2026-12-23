@@ -30,7 +30,7 @@ export function Consent() {
     app.set((s) => ({ ...s, consent: { use, share: shareOk, research, cloud: prev.cloud || (Boolean(userId) && cloud), at: new Date().toISOString() } }));
     if (share && !shareOk) toast('가족 공유는 잠시 미뤄 둘게요. 설정에서 언제든 켤 수 있어요.');
     const resume = state?.resume;
-    nav(typeof resume === 'string' && (resume.startsWith(P.lesson + '/') || resume.startsWith(P.diaryLesson + '/')) ? resume : P.practice, { replace: true });
+    nav(typeof resume === 'string' && (resume === P.check || resume.startsWith(P.lesson + '/') || resume.startsWith(P.diaryLesson + '/')) ? resume : P.practice, { replace: true });
   };
 
   return (
