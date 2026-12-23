@@ -102,6 +102,7 @@ export function TalkScreen() {
   const recognition = useRef<{ abort: () => void }>();
   const idle = useRef<ReturnType<typeof setTimeout>>();
   const idleShown = useRef(false);
+  const editing = useRef(false); // 지금 질문에 직접 입력을 시작했으면 더 기다림 안내를 하지 않는다
   const typingId = useRef(0); // 가장 최근에 "말하는 중…"을 켠 대사 번호
   const question = useRef(0); // 지금 기다리는 질문 번호: 대답하면 바뀌어 이전 질문의 대기 타이머가 시작되지 않는다
   const run = useRef(0); // 대화 회차: 다시 시작하거나 화면을 떠나면 이전 회차의 남은 대사를 버린다
@@ -159,14 +160,15 @@ export function TalkScreen() {
   const clearIdle = () => clearTimeout(idle.current);
   const startIdle = useCallback(() => {
     clearIdle();
-    if (idleShown.current) return;
+    if (idleShown.current || editing.current) return;
     const turn = question.current;
     // 기다리는 사이 대답하면 질문 번호가 바뀌어, 대답 뒤에 재촉하는 말이 끼어들지 않는다
-    idle.current = setTimeout(() => { idleShown.current = true; show(IDLE_TEXT, () => turn === question.current); }, IDLE_MS);
+    idle.current = setTimeout(() => { idleShown.current = true; show(IDLE_TEXT, () => turn === question.current && !editing.current); }, IDLE_MS);
   }, [show]);
 
   const ask = useCallback(async (i: number) => {
     idleShown.current = false;
+    editing.current = false;
     setIdx(i);
     if (i >= turns.length) {
       if (await say(END_TEXT)) setBusy(false);
@@ -293,7 +295,7 @@ export function TalkScreen() {
           <form className="as-write" onSubmit={(e) => { e.preventDefault(); answer({ text: draft }); }}>
             <label className="small" htmlFor="talk-input">내 말로 대답하기</label>
             <textarea id="talk-input" rows={2} value={draft} placeholder={turn.placeholder} disabled={busy || listening}
-              onChange={(e) => { setDraft(e.target.value); clearIdle(); }}
+              onChange={(e) => { editing.current = true; setDraft(e.target.value); clearIdle(); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); answer({ text: draft }); } }} />
             <div className="as-write-actions">
               <Button onClick={() => answer({ text: draft })} disabled={busy || listening || !draft.trim()}>보내기</Button>
