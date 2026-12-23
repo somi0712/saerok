@@ -102,6 +102,7 @@ export function TalkScreen() {
   const recognition = useRef<{ abort: () => void }>();
   const idle = useRef<ReturnType<typeof setTimeout>>();
   const idleShown = useRef(false);
+  const typingId = useRef(0); // 가장 최근에 "말하는 중…"을 켠 대사 번호
   const question = useRef(0); // 지금 기다리는 질문 번호: 대답하면 바뀌어 이전 질문의 대기 타이머가 시작되지 않는다
   const run = useRef(0); // 대화 회차: 다시 시작하거나 화면을 떠나면 이전 회차의 남은 대사를 버린다
   const logEnd = useRef<HTMLDivElement>(null);
@@ -131,9 +132,15 @@ export function TalkScreen() {
   /** 대사를 보여 주고 읽기 시작한다. 읽기가 끝나면 풀리는 약속을, 그사이 회차가 바뀌었으면 null 을 돌려준다 */
   const show = useCallback(async (text: string, still?: () => boolean) => {
     const my = run.current;
+    const mine = ++typingId.current;
     setTyping(true);
     await sleep(700);
-    if (my !== run.current || (still && !still())) return null;
+    if (my !== run.current) return null;
+    if (still && !still()) {
+      // 취소된 안내는 "말하는 중…"을 지우되, 그사이 시작된 새 대사의 표시는 건드리지 않는다
+      if (typingId.current === mine) setTyping(false);
+      return null;
+    }
     setTyping(false);
     lastAi.current = text;
     setMsgs((m) => [...m, { who: 'ai', text }]);
