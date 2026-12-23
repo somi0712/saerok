@@ -140,6 +140,7 @@ export function CheckScreen() {
     nav(complete(answers.current) ? P.checkResult : loginLink(P.check), { replace: true });
   };
   const num = (k: number) => '①②③④⑤'[k] + ' ';
+  const iyeyo = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0 ? '이에요' : '예요'; };
 
   return (
     <Screen title={`${q.m} · ${MODULES[q.m]}`} back={P.home}>
@@ -175,7 +176,7 @@ export function CheckScreen() {
       <div aria-live="polite">
         {picked && (
           <Card tone={picked === q.a ? 'mint' : 'lavender'}>
-            <strong>{picked === q.a ? '맞았어요!' : `아쉬워요. 정답은 ‘${q.a}’이에요.`}</strong>
+            <strong>{picked === q.a ? '맞았어요!' : `아쉬워요. 정답은 ‘${q.a}’${iyeyo(q.a)}.`}</strong>
             {q.fb && <p className="small">{q.fb}</p>}
             <Button onClick={next}>{last ? '결과 보기' : '다음 문제'}</Button>
           </Card>

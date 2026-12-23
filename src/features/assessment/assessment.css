@@ -74,3 +74,10 @@
 .choice.as-yes { border-color: var(--ok); background: var(--mint); }
 .choice.as-no { border-color: var(--danger); opacity: 0.8; }
 .choice:disabled { cursor: default; }
+.as-ox { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.as-ox .small { grid-column: 1 / -1; }
+.as-ox .choice { justify-content: center; text-align: center; }
+.as-write { display: grid; gap: var(--sp-2); }
+.as-write textarea { width: 100%; min-height: calc(var(--tap) * 1.4); padding: var(--sp-3); border: 2px solid var(--line); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs); resize: vertical; background: var(--surface); color: var(--ink); }
+.as-write textarea:focus { outline: none; border-color: var(--primary); }
+.as-write-actions { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2); }
