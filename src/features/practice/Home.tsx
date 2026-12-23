@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { greeting, useAccount } from '@/store/account';
+import { getGuestAssessment, hasUsedGuestTest } from '@/store/guestTrial';
+import { loginLink } from '@/features/account/routes';
 import { AnnouncementFeed } from '@/features/announcements/AnnouncementFeed';
 import { Button, Card, Icon, PET_NAMES, PetArt, Ring, Screen, toast } from '@/design/ui';
 import { useApp, WEEKDAYS } from '@/store/state';
@@ -43,7 +45,7 @@ export function Home() {
   const done = practicedWeekdays(s.sessions);
   // 계획한 요일 + 계획 밖에 연습한 요일도 함께 보여 준다
   const shownDays = WEEKDAYS.filter((d) => days.includes(d) || done.has(d));
-  const last = s.assessments[s.assessments.length - 1];
+  const last = s.assessments[s.assessments.length - 1] ?? getGuestAssessment()?.assessment;
   const showReview = s.plan.goals.length > 0 && s.plan.at && (!reviewedAt || Date.now() - Date.parse(reviewedAt) > SIX_DAYS)
     && Date.now() - Date.parse(s.plan.at) > 86_400_000;
 
@@ -125,7 +127,13 @@ export function Home() {
         {last ? (
           <Link to={P.checkResult} className="card pr-link">
             <span className="pr-ico" aria-hidden="true">{last.level}</span>
-            <span><strong>나의 기억 단계</strong><span>{`처음 테스트 결과 ${last.level}단계 · 결과지 보기`}</span></span>
+            <span><strong>나의 기억 단계</strong><span>{`최근 테스트 결과 ${last.level}단계 · 결과지 보기`}</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        ) : !userId && hasUsedGuestTest() ? (
+          <Link to={loginLink(P.check)} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">5</span>
+            <span><strong>게스트 테스트를 완료했어요</strong><span>로그인하고 내 기억 단계를 다시 찾아요</span></span>
             <span className="pr-go"><Icon name="back" /></span>
           </Link>
         ) : (
