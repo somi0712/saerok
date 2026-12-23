@@ -129,11 +129,11 @@ export function TalkScreen() {
   }), [rate]);
 
   /** 대사를 보여 주고 읽기 시작한다. 읽기가 끝나면 풀리는 약속을, 그사이 회차가 바뀌었으면 null 을 돌려준다 */
-  const show = useCallback(async (text: string) => {
+  const show = useCallback(async (text: string, still?: () => boolean) => {
     const my = run.current;
     setTyping(true);
     await sleep(700);
-    if (my !== run.current) return null;
+    if (my !== run.current || (still && !still())) return null;
     setTyping(false);
     lastAi.current = text;
     setMsgs((m) => [...m, { who: 'ai', text }]);
@@ -153,7 +153,9 @@ export function TalkScreen() {
   const startIdle = useCallback(() => {
     clearIdle();
     if (idleShown.current) return;
-    idle.current = setTimeout(() => { idleShown.current = true; show(IDLE_TEXT); }, IDLE_MS);
+    const turn = question.current;
+    // 기다리는 사이 대답하면 질문 번호가 바뀌어, 대답 뒤에 재촉하는 말이 끼어들지 않는다
+    idle.current = setTimeout(() => { idleShown.current = true; show(IDLE_TEXT, () => turn === question.current); }, IDLE_MS);
   }, [show]);
 
   const ask = useCallback(async (i: number) => {
@@ -284,7 +286,7 @@ export function TalkScreen() {
           <form className="as-write" onSubmit={(e) => { e.preventDefault(); answer({ text: draft }); }}>
             <label className="small" htmlFor="talk-input">내 말로 대답하기</label>
             <textarea id="talk-input" rows={2} value={draft} placeholder={turn.placeholder} disabled={busy || listening}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); clearIdle(); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); answer({ text: draft }); } }} />
             <div className="as-write-actions">
               <Button onClick={() => answer({ text: draft })} disabled={busy || listening || !draft.trim()}>보내기</Button>
