@@ -1,6 +1,7 @@
 import { P } from '@/app/paths';
 import { Button, Card, Screen, toast } from '@/design/ui';
 import { app, useApp } from '@/store/state';
+import { getGuestAssessment } from '@/store/guestTrial';
 import { Radar } from '@/features/assessment/Radar';
 import { areaLevelsOf, weakOf } from '@/features/assessment/LevelScreens';
 import { bandOf } from '@/data/rules';
@@ -18,7 +19,8 @@ export default function Analysis() {
   const assessments = useApp((s) => s.assessments);
   const sessions = useApp((s) => s.sessions);
   const training = useApp((s) => s.training);
-  const last = assessments.at(-1);
+  // 게스트는 결과를 저장하지 않으므로 홈과 같이 이번 방문의 결과를 보여 준다
+  const last = assessments.at(-1) ?? getGuestAssessment()?.assessment;
   const level = training?.level ?? last?.level ?? 1;
   const week = weekStats(sessions);
   const goal = courseOf(level).perWeek;
