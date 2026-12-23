@@ -110,7 +110,7 @@ export function ResultScreen() {
       {userId
         ? <Button onClick={accept}>{preview ? '이 결과 저장하기' : '이 훈련으로 할게요'}</Button>
         : <Button to={loginLink(P.checkResult)}>로그인하고 결과 저장하기</Button>}
-      <Button variant="secondary" to={P.home}>다음에 정할게요</Button>
+      <Button variant="secondary" to={P.home}>홈으로 가기</Button>
     </>}>
       <span className="demo-badge">데모 · 진단 결과가 아니에요</span>
       <Card tone="lavender">

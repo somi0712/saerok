@@ -122,11 +122,19 @@ export function Home() {
           <span><strong>훈련하기</strong><span>영역과 레벨 1–10(입문·중급·고난도)을 골라 문제를 풀어요</span></span>
           <span className="pr-go"><Icon name="back" /></span>
         </Link>
-        <Link to={last ? P.checkResult : P.check} className="card pr-link">
-          <span className="pr-ico" aria-hidden="true">5</span>
-          <span><strong>나의 기억력 찾기</strong><span>{last ? `지난 결과 ${last.level}단계 · 결과지 보기` : '다섯 영역을 살펴보고 시작 레벨을 받아요'}</span></span>
-          <span className="pr-go"><Icon name="back" /></span>
-        </Link>
+        {last ? (
+          <Link to={P.checkResult} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">{last.level}</span>
+            <span><strong>나의 기억 단계</strong><span>{`처음 테스트 결과 ${last.level}단계 · 결과지 보기`}</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        ) : (
+          <Link to={P.check} className="card pr-link">
+            <span className="pr-ico" aria-hidden="true">5</span>
+            <span><strong>처음 테스트를 아직 안 했어요</strong><span>15문제로 나에게 맞는 시작 단계를 찾아요</span></span>
+            <span className="pr-go"><Icon name="back" /></span>
+          </Link>
+        )}
       </div>
     </Screen>
   );

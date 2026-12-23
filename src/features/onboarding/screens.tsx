@@ -4,6 +4,7 @@ import { P } from '@/app/paths';
 import { Button, Card, Choice, Icon, PetArt, Screen, Steps } from '@/design/ui';
 import { app, useApp, WEEKDAYS, FONT_PX, FONT_SIZES, type FontSize } from '@/store/state';
 import { greeting, useAccount } from '@/store/account';
+import { loginLink } from '@/features/account/routes';
 import {
   AGE_BANDS, EXAMPLE_DONE_DAYS, EXAMPLE_METHODS, EXAMPLE_WEEKS, FAMILIARITY, FONT_LABEL, GENDERS,
   fourWeekLabels, todayIndex, weekRangeLabel,
@@ -15,17 +16,60 @@ import './onboarding.css';
 
 const fromSettings = (q: URLSearchParams) => q.get('from') === 'settings';
 
-/** 13 로그인과 데모 시작 */
+/** 13 로그인 — 처음 들어오면 바로 보이는 화면. 게스트로도 시작할 수 있다. (2차 수정: 로그인 → 앱 설명 → 테스트 → 홈) */
 export function StartScreen() {
+  const { userId } = useAccount();
+  if (userId) return <Navigate to={P.intro} replace />;
   return (
     <Screen title="새록" help={false}
       footer={<>
-        <Button to={P.fontSize}>로그인 없이 시작하기</Button>
-        <Button variant="secondary" to={P.login}>이메일로 로그인하기</Button>
+        <Button to={loginLink(P.intro)}>이메일로 로그인하기</Button>
+        <Button variant="secondary" to={P.intro}>게스트로 시작하기</Button>
       </>}>
       <span className="chip ob-chip">새록 · 데모 체험</span>
       <div className="ob-hero"><PetArt size={200} /></div>
       <h2 className="title">나만의 기억 방법, 친구와 함께 찾아요.</h2>
+      <p className="sub">로그인하면 연습 기록과 포인트가 저장돼요. 게스트로도 나의 기억력 찾기를 한 번 해 볼 수 있어요.</p>
+    </Screen>
+  );
+}
+
+const INTRO_STEPS: { icon: 'grid' | 'sprout' | 'star'; title: string; text: string }[] = [
+  { icon: 'grid', title: '나의 기억력 찾기', text: '5개 영역 15문제로 지금 나에게 맞는 시작 단계를 찾아요. 10분쯤 걸려요.' },
+  { icon: 'sprout', title: '맞춤 연습', text: '찾은 단계에 맞춰 매일 조금씩 문제를 풀어요. 맞히면 다음 단계가 열려요.' },
+  { icon: 'star', title: '미션과 꾸미기', text: '출석·연습·일기 미션으로 포인트를 모아 기억 친구의 옷과 방을 꾸며요.' },
+];
+
+/** 앱 설명 — 무엇을 하는 앱인지 보여 주고 바로 나의 기억력 찾기로 이어 준다 */
+export function IntroScreen() {
+  const nav = useNavigate();
+  const fontSize = useApp((s) => s.settings.fontSize);
+  const start = () => {
+    app.set((s) => ({ ...s, onboarded: true }));
+    nav(P.check);
+  };
+  return (
+    <Screen title="새록 알아보기" help={false} footer={<Button onClick={start}>나의 기억력 찾기 시작하기</Button>}>
+      <Steps now={1} total={2} />
+      <h2 className="title">새록은 이렇게 써요</h2>
+      <ol className="stack ob-intro">
+        {INTRO_STEPS.map((x, i) => (
+          <li key={x.title} className="card ob-intro-step">
+            <span className="ob-intro-ico" aria-hidden="true"><Icon name={x.icon} size={24} /></span>
+            <span><b>{i + 1}. {x.title}</b><span className="small">{x.text}</span></span>
+          </li>
+        ))}
+      </ol>
+      <div className="stack">
+        <p className="eyebrow" id="ob-font-l">글자 크기</p>
+        <div className="ob-font-row" role="radiogroup" aria-labelledby="ob-font-l">
+          {FONT_SIZES.map((size) => (
+            <button key={size} type="button" role="radio" aria-checked={fontSize === size} className="ob-pill"
+              onClick={() => app.set((s) => ({ ...s, settings: { ...s.settings, fontSize: size } }))}>{FONT_LABEL[size]}</button>
+          ))}
+        </div>
+      </div>
+      <p className="small">다음 화면에서 바로 나의 기억력 찾기를 시작해요. 다 마치면 홈으로 가요.</p>
     </Screen>
   );
 }

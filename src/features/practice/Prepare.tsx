@@ -136,11 +136,6 @@ export function Prepare() {
 
       <div className="stack pr-web-extras">
         <strong>다른 연습</strong>
-        <Link to={P.check} className="card pr-link">
-          <span className="pr-ico" aria-hidden="true">A–E</span>
-          <span><strong>나의 기억력 찾기</strong><span>다섯 영역을 살펴봐요</span></span>
-          <span className="pr-chev"><Icon name="next" /></span>
-        </Link>
         <Link to={P.training} className="card pr-link">
           <span className="pr-ico" aria-hidden="true"><Icon name="sprout" /></span>
           <span><strong>단계별 훈련</strong><span>나의 단계에 맞춘 연습</span></span>
