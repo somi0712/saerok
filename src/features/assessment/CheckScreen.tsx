@@ -63,7 +63,7 @@ function complete(answers: Answer[]) {
 export function CheckScreen() {
   const nav = useNavigate();
   const { userId } = useAccount();
-  const questions = useMemo(() => pickTest(seenTest.get().ids).map((q) => ({ ...q, options: shuffle([q.a, ...q.o]) })), []);
+  const questions = useMemo(() => pickTest(seenTest.get().ids).map((q) => ({ ...q, options: q.order ?? shuffle([q.a, ...q.o]) })), []);
   const recall = questions.some((q) => q.id === RECALL_QUESTION.id);
   const [phase, setPhase] = useState<'intro' | 'memorize' | 'ask'>('intro');
   const [i, setI] = useState(0);
@@ -74,8 +74,6 @@ export function CheckScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const answers = useRef<Answer[]>([]);
   const started = useRef(0);
-  const advance = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(advance.current), []);
 
   useEffect(() => {
     if (phase !== 'ask' || showMemo) return;
@@ -98,7 +96,7 @@ export function CheckScreen() {
           <ul className="as-modules">
             {MODULE_IDS.map((m) => <li key={m}><b>{m}</b> {MODULES[m]}</li>)}
           </ul>
-          <p className="small">정답보다 편안하게 푸는 게 더 중요해요. 15초가 지나면 힌트를 볼 수 있어요. 결과는 다른 사람과 비교하지 않고, 나에게 맞는 연습 단계만 알려 드려요.</p>
+          <p className="small">정답보다 편안하게 푸는 게 더 중요해요. 답하면 맞았는지와 해설을 바로 알려 드리고, 15초가 지나면 힌트를 볼 수 있어요. 결과는 다른 사람과 비교하지 않고, 나에게 맞는 연습 단계만 알려 드려요.</p>
         </Card>
       </Screen>
     );
@@ -128,18 +126,20 @@ export function CheckScreen() {
       </Screen>
     );
   }
+  const last = i + 1 >= questions.length;
+  // 2차 수정(12/23): 테스트에서도 훈련처럼 맞았는지 바로 보여 주고 정답과 해설을 알려 준다. 점수는 처음 고른 답으로 매긴다.
   const choose = (value: string) => {
     if (picked || answers.current.length > i) return;
     setPicked(value);
     answers.current.push({ m: q.m as ModuleId, correct: value === q.a, seconds: (performance.now() - started.current) / 1000, hint: hintShown });
-    const last = i + 1 >= questions.length;
-    toast(last ? '마지막까지 함께해 주셔서 고마워요.' : '고마워요, 다음 질문으로 갈게요.');
-    advance.current = setTimeout(() => {
-      if (!last) { setMemoDone(false); return setI(i + 1); }
-      seenTest.set((s) => ({ ids: [...new Set([...s.ids, ...questions.map((x) => x.id)])] }));
-      nav(complete(answers.current) ? P.checkResult : loginLink(P.check), { replace: true });
-    }, 700);
   };
+  const next = () => {
+    if (!last) { setMemoDone(false); setI(i + 1); return; }
+    toast('마지막까지 함께해 주셔서 고마워요.');
+    seenTest.set((s) => ({ ids: [...new Set([...s.ids, ...questions.map((x) => x.id)])] }));
+    nav(complete(answers.current) ? P.checkResult : loginLink(P.check), { replace: true });
+  };
+  const num = (k: number) => '①②③④⑤'[k] + ' ';
 
   return (
     <Screen title={`${q.m} · ${MODULES[q.m]}`} back={P.home}>
@@ -156,19 +156,30 @@ export function CheckScreen() {
         </div>
       )}
       {q.icon && <div className="as-visual" aria-hidden="true"><Icon name={q.icon} size={72} /></div>}
+      {q.img && <img className="as-img" src={q.img} alt="문제 그림: 왼쪽은 기준(조건), 오른쪽은 번호가 붙은 보기예요." loading="eager" />}
       {q.shapes && (
         <div className="as-visual as-shapes" role="img" aria-label="동그라미, 네모, 동그라미, 네모, 빈칸">
           <i className="circle" /><i className="square" /><i className="circle" /><i className="square" /><i className="blank">?</i>
         </div>
       )}
       <div className="stack as-options" role="radiogroup" aria-label="보기">
-        {q.options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={picked === o} className="choice" onClick={() => choose(o)}>
-            <strong>{o}</strong>
-          </button>
-        ))}
+        {q.options.map((o, k) => {
+          const state = !picked ? '' : o === q.a ? ' as-yes' : o === picked ? ' as-no' : '';
+          return (
+            <button key={o} type="button" role="radio" aria-checked={picked === o} className={`choice${state}`} disabled={!!picked} onClick={() => choose(o)}>
+              <strong>{q.img ? num(k) : ''}{o}</strong>
+            </button>
+          );
+        })}
       </div>
       <div aria-live="polite">
+        {picked && (
+          <Card tone={picked === q.a ? 'mint' : 'lavender'}>
+            <strong>{picked === q.a ? '맞았어요!' : `아쉬워요. 정답은 ‘${q.a}’이에요.`}</strong>
+            {q.fb && <p className="small">{q.fb}</p>}
+            <Button onClick={next}>{last ? '결과 보기' : '다음 문제'}</Button>
+          </Card>
+        )}
         {hintReady && !picked && (
           <Card tone="mint">
             <p>조금 더 생각해 볼까요? 힌트도 있어요~</p>

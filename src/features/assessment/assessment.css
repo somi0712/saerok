@@ -70,3 +70,7 @@
 @keyframes as-time { from { width: 100%; } to { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .as-timer i { animation: none; width: 100%; } }
 .as-memo { white-space: pre-line; font-size: calc(var(--fs) + 4px); line-height: 1.6; font-weight: var(--w-medium); }
+.as-img { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border-radius: var(--radius-sm); border: 1px solid var(--line); background: #fff; }
+.choice.as-yes { border-color: var(--ok); background: var(--mint); }
+.choice.as-no { border-color: var(--danger); opacity: 0.8; }
+.choice:disabled { cursor: default; }

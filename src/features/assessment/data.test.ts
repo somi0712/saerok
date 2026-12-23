@@ -30,6 +30,11 @@ describe('초기 테스트 (6주차 설계 15문항)', () => {
     for (const q of INITIAL_TEST) {
       expect(new Set([q.a, ...q.o]).size, q.id).toBe(4);
       expect(q.h && q.fb, q.id).toBeTruthy();
+      if (q.order) expect([...q.order].sort(), q.id).toEqual([q.a, ...q.o].sort());
+    }
+    for (const id of ['I01', 'I02', 'I03', 'I14']) {
+      const q = INITIAL_TEST.find((x) => x.id === id)!;
+      expect(q.img && q.order, id).toBeTruthy(); // 노션 문서의 그림과 ①–④ 번호
     }
   });
   it('처음 보는 테스트는 초기 테스트 15문항', () => expect(pickTest([], today).map((q) => q.id)).toEqual(INITIAL_TEST.map((q) => q.id)));
