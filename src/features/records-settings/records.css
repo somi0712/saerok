@@ -42,6 +42,8 @@
 
 /* 선택 버튼 줄 (글자 크기, 속도) — 시안 11의 '✓ 크게' */
 .rs-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.rs-seg-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 520px) { .rs-seg-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rs-seg button { min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1);
   border-radius: var(--radius-sm); border: 2px solid var(--line); background: var(--surface); font-weight: var(--w-medium); padding: var(--sp-1) var(--sp-2); text-align: center; }
 .rs-seg button[aria-pressed='true'] { border-color: var(--primary); background: var(--lavender-soft); color: var(--primary); font-weight: var(--w-bold); }

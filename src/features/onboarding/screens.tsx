@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { Button, Card, Choice, Icon, PetArt, Screen, Steps } from '@/design/ui';
-import { app, useApp, WEEKDAYS, type FontSize } from '@/store/state';
+import { app, useApp, WEEKDAYS, FONT_PX, FONT_SIZES, type FontSize } from '@/store/state';
 import { greeting, useAccount } from '@/store/account';
 import {
   AGE_BANDS, EXAMPLE_DONE_DAYS, EXAMPLE_METHODS, EXAMPLE_WEEKS, FAMILIARITY, FONT_LABEL, GENDERS,
@@ -46,10 +46,10 @@ export function FontSizeScreen() {
       <h2 className="title">편안하게 읽히는 글자 크기를 골라요.</h2>
       <p className="sub">누르면 바로 적용돼요.</p>
       <div className="stack ob-web-options" role="radiogroup" aria-label="글자 크기">
-        {([20, 22, 24] as FontSize[]).map((size) => (
+        {FONT_SIZES.map((size) => (
           <button key={size} type="button" role="radio" aria-checked={current === size} className="choice ob-font" onClick={() => pick(size)}>
             <b className="eyebrow">{FONT_LABEL[size]}</b>
-            <span className="sample" style={{ fontSize: size - 4 }}>기억은 천천히 자라요.</span>
+            <span className="sample" style={{ fontSize: FONT_PX[size] }}>기억은 천천히 자라요.</span>
           </button>
         ))}
       </div>

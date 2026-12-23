@@ -56,7 +56,8 @@ const PATHS: Record<IconName, ReactNode> = {
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      style={{ width: `calc(${size}px * var(--icon-scale, 1))`, height: `calc(${size}px * var(--icon-scale, 1))` }}>
       {PATHS[name]}
     </svg>
   );
@@ -209,7 +210,7 @@ export const PET_NAMES: Record<PetKind, string> = { mongle: '몽글', saebom: '�
 
 /** 기억 친구 그림. public/pets/<kind>.png */
 export function PetArt({ kind = 'mongle', size = 160 }: { kind?: PetKind; size?: number }) {
-  return <img src={`/pets/${kind}.png`} width={size} height={size} alt={`${PET_NAMES[kind]} 캐릭터`} style={{ objectFit: 'contain' }} />;
+  return <img src={`/pets/${kind}.png`} width={size} height={size} alt={`${PET_NAMES[kind]} 캐릭터`} style={{ objectFit: 'contain', width: `calc(${size}px * var(--icon-scale, 1))`, height: `calc(${size}px * var(--icon-scale, 1))` }} />;
 }
 
 let showToast: (text: string) => void = () => {};

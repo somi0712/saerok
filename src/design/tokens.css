@@ -23,14 +23,14 @@
   --danger: #b3405a;
   --ok: #2f7d5b;
 
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-8: 32px;
-  --sp-10: 40px;
+  --sp-1: calc(4px * var(--sp-scale, 1));
+  --sp-2: calc(8px * var(--sp-scale, 1));
+  --sp-3: calc(12px * var(--sp-scale, 1));
+  --sp-4: calc(16px * var(--sp-scale, 1));
+  --sp-5: calc(20px * var(--sp-scale, 1));
+  --sp-6: calc(24px * var(--sp-scale, 1));
+  --sp-8: calc(32px * var(--sp-scale, 1));
+  --sp-10: calc(40px * var(--sp-scale, 1));
 
   --fs: 16px;
   --fs-title: calc(var(--fs) + 11px);
@@ -48,6 +48,9 @@
   --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
   color-scheme: light;
 }
+/* 글자 크기 5단계 — 작은 단계에서는 버튼 높이와 아이콘도 함께 줄여 폰 한 화면에 문제가 다 보이게 한다 */
+:root[data-font='16'] { --fs: 13px; --btn-h: 46px; --tap: 44px; --icon-scale: 0.78; --sp-scale: 0.75; }
+:root[data-font='18'] { --fs: 14.5px; --btn-h: 52px; --tap: 48px; --icon-scale: 0.88; --sp-scale: 0.88; }
 :root[data-font='22'] { --fs: 18px; }
 :root[data-font='24'] { --fs: 20px; }
 

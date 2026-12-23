@@ -80,7 +80,7 @@ export function Consent() {
   );
 }
 
-const FONT_NEXT: Record<FontSize, FontSize> = { 20: 22, 22: 24, 24: 24 };
+const FONT_NEXT: Record<FontSize, FontSize> = { 16: 18, 18: 20, 20: 22, 22: 24, 24: 24 };
 
 // 03 편안하게 준비하기 (F00 지각 확인 · F00-RT 반응시간 기준선) — 하단 탭: 연습
 export function Prepare() {
