@@ -2,14 +2,14 @@ import { itemById, type ShopItem } from '@/data/rewards';
 
 export const SECTIONS = {
   room: ['벽', '바닥', '의자', '책상', '소품'],
-  wear: ['상의', '모자', '안경'],
+  wear: ['상의', '모자', '안경', '가방'],
 } as const;
 export type ShopSection = (typeof SECTIONS.room)[number] | (typeof SECTIONS.wear)[number];
 
 export const HANGING_ITEMS = new Set(['cloud-mobile', 'star-mobile', 'moon-star-mobile', 'star-garland', 'party-garland', 'bulb-lights']);
 export const WALL_ITEMS = new Set(['curtain-window', 'cloud-frame', 'sun-clock', 'sprout-clock']);
 
-export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'cape'> = {
+export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'cape' | 'bag'> = {
   'ribbon-band': 'head',
   'ribbon-crown-band': 'head',
   crown: 'head',
@@ -17,7 +17,7 @@ export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'c
   'straw-hat': 'head',
   'sprout-straw-hat': 'head',
   'round-glasses': 'eyes',
-  'acorn-glasses': 'head',
+  'acorn-glasses': 'bag',
   goggles: 'eyes',
   'bow-tie': 'bow',
   'pink-scarf': 'neck',
@@ -29,6 +29,7 @@ export function sectionOf(item: ShopItem): ShopSection {
   if (item.kind === 'wear') {
     if (WEAR_POSITION[item.id] === 'head') return '모자';
     if (WEAR_POSITION[item.id] === 'eyes') return '안경';
+    if (WEAR_POSITION[item.id] === 'bag') return '가방';
     return '상의';
   }
   if (HANGING_ITEMS.has(item.id) || WALL_ITEMS.has(item.id)) return '벽';
