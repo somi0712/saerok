@@ -8,6 +8,7 @@ export type ShopSection = (typeof SECTIONS.room)[number] | (typeof SECTIONS.wear
 
 export const HANGING_ITEMS = new Set(['cloud-mobile', 'star-mobile', 'moon-star-mobile', 'star-garland', 'party-garland', 'bulb-lights']);
 export const WALL_ITEMS = new Set(['curtain-window', 'cloud-frame', 'sun-clock', 'sprout-clock']);
+export const STORAGE_AND_BED_GROUPS = new Set(['책장', '옷장', '침대']);
 
 export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'cape' | 'bag'> = {
   'ribbon-band': 'head',
@@ -34,7 +35,8 @@ export function sectionOf(item: ShopItem): ShopSection {
   }
   if (HANGING_ITEMS.has(item.id) || WALL_ITEMS.has(item.id)) return '벽';
   if (item.group === '바닥재') return '바닥';
-  if (item.group === '의자' || item.group === '책상') return item.group;
+  if (item.group === '의자') return '의자';
+  if (item.group === '책상' || STORAGE_AND_BED_GROUPS.has(item.group) || item.id === 'star-lamp') return '책상';
   return '소품';
 }
 
