@@ -1,8 +1,9 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { SHOP, itemImage, type ShopItem } from '@/data/rewards';
-import { Button, PetArt } from '@/design/ui';
+import { Button } from '@/design/ui';
 import type { AppState, PetKind } from '@/store/state';
-import { HANGING_ITEMS, STORAGE_AND_BED_GROUPS, WALL_ITEMS, WEAR_POSITION } from './shopSections';
+import { HANGING_ITEMS, STORAGE_AND_BED_GROUPS, WALL_ITEMS } from './shopSections';
+import { PetAppearance } from './PetAppearance';
 
 type Point = { x: number; y: number };
 export type RoomPositions = NonNullable<AppState['rewards']['roomPositions']>;
@@ -66,7 +67,7 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onArrange
   placed: ShopItem[];
   worn: ShopItem[];
   positions: RoomPositions;
-  onArrange?: (id: string, arrangement: Arrangement) => void;
+  onArrange?: (positions: RoomPositions) => void;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; id: string; offset: Point; start: Point; moving: boolean }>();
@@ -81,10 +82,11 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onArrange
     ...layoutItems(placed.filter((item) => item.group === '소품' && !HANGING_ITEMS.has(item.id) && !WALL_ITEMS.has(item.id)),
       positions, [5, 77, 90, 20], 7, 19, 1, true),
   ].sort((a, b) => a.layer - b.layer);
+  const petIndex = pieces.filter(({ layer }) => layer < 0).length;
+  const stack = [...pieces.slice(0, petIndex), null, ...pieces.slice(petIndex)];
   const active = pieces.find(({ item }) => item.id === selected);
+  const activeIndex = active ? stack.indexOf(active) : -1;
   const scale = active?.arrangement.scale ?? 100;
-  const back = pieces[0];
-  const front = pieces[pieces.length - 1];
 
   function pointerPosition(event: { clientX: number; clientY: number }): Point | undefined {
     const bounds = room.current?.getBoundingClientRect();
@@ -97,12 +99,36 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onArrange
 
   function move(piece: Piece, point: Point) {
     const ratio = (piece.arrangement.scale ?? 100) / 100;
-    onArrange?.(piece.item.id, { ...piece.arrangement, ...clampPosition(point, piece.baseWidth * ratio, piece.baseHeight * ratio) });
+    const center = clampPosition(point, piece.baseWidth * ratio, piece.baseHeight * ratio);
+    onArrange?.({ [piece.item.id]: { ...piece.arrangement, ...center } });
   }
 
   function resize(piece: Piece, nextScale: number) {
     const center = clampPosition(piece.arrangement, piece.baseWidth * nextScale / 100, piece.baseHeight * nextScale / 100);
-    onArrange?.(piece.item.id, { ...piece.arrangement, ...center, scale: nextScale });
+    onArrange?.({ [piece.item.id]: { ...piece.arrangement, ...center, scale: nextScale } });
+  }
+
+  function moveLayer(step: -1 | 1) {
+    const nextIndex = activeIndex + step;
+    if (!active || nextIndex < 0 || nextIndex >= stack.length) return;
+
+    const reordered = [...stack];
+    [reordered[activeIndex], reordered[nextIndex]] = [reordered[nextIndex], active];
+    const below = nextIndex > 0 ? reordered[nextIndex - 1]?.layer ?? 0 : -Infinity;
+    const above = nextIndex < reordered.length - 1 ? reordered[nextIndex + 1]?.layer ?? 0 : Infinity;
+    const layer = below === -Infinity ? above - 1 : above === Infinity ? below + 1 : (below + above) / 2;
+    if (below < layer && layer < above) {
+      onArrange?.({ [active.item.id]: { ...active.arrangement, layer } });
+      return;
+    }
+
+    // 숨겼던 아이템을 다시 놓으면 같은 순서 값이 있을 수 있다.
+    const pet = reordered.indexOf(null);
+    const updated: RoomPositions = {};
+    reordered.forEach((piece, index) => {
+      if (piece) updated[piece.item.id] = { ...piece.arrangement, layer: index - pet };
+    });
+    onArrange?.(updated);
   }
 
   function renderPiece(piece: Piece, index: number) {
@@ -162,12 +188,8 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onArrange
         })}
         style={{ '--pet-size': `${size}px` } as CSSProperties}>
         {pieces.map(renderPiece)}
-        <div className="tp-room-pet" style={{ zIndex: pieces.filter(({ layer }) => layer < 0).length + 1 }}>
-          <div className="tp-room-art"><PetArt kind={pet} size={size} /></div>
-          {worn.map((item) => (
-            <img key={item.id} src={itemImage(item.id)} alt=""
-              className="tp-room-wear" data-item={item.id} data-position={WEAR_POSITION[item.id]} />
-          ))}
+        <div className="tp-room-pet" style={{ zIndex: petIndex + 1 }}>
+          <PetAppearance pet={pet} size={size} worn={worn} />
         </div>
       </div>
       {onArrange && pieces.length > 0 && (
@@ -184,10 +206,8 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onArrange
                 <Button variant="secondary" disabled={scale >= MAX_SCALE} onClick={() => resize(active, Math.min(MAX_SCALE, scale + SCALE_STEP))}>크게</Button>
               </div>
               <div className="tp-room-control-row">
-                <Button variant="secondary" disabled={back === active && active.layer < 0}
-                  onClick={() => onArrange(active.item.id, { ...active.arrangement, layer: Math.min(0, back.layer) - 1 })}>뒤로 보내기</Button>
-                <Button variant="secondary" disabled={front === active && active.layer > 0}
-                  onClick={() => onArrange(active.item.id, { ...active.arrangement, layer: Math.max(0, front?.layer ?? 0) + 1 })}>앞으로 보내기</Button>
+                <Button variant="secondary" disabled={activeIndex === 0} onClick={() => moveLayer(-1)}>뒤로 보내기</Button>
+                <Button variant="secondary" disabled={activeIndex === stack.length - 1} onClick={() => moveLayer(1)}>앞으로 보내기</Button>
               </div>
             </div>
           )}

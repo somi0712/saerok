@@ -130,6 +130,7 @@
   background: radial-gradient(ellipse, #76515040, transparent 70%);
 }
 .tp-room-art img { position: relative; max-width: 100%; max-height: 100%; }
+.tp-room-art .tp-room-outfit { position: absolute; max-width: none; max-height: none; }
 .tp-room-wear { position: absolute; left: 50%; width: 52%; transform: translateX(-50%); }
 .tp-room-wear[data-position='head'] { bottom: calc(100% - var(--head)); }
 .tp-room-wear[data-position='eyes'] { top: var(--eyes); width: var(--glasses-width); transform: translate(-50%, -50%); }
