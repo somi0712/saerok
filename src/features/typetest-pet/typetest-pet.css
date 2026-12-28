@@ -75,3 +75,6 @@
 .tp-item img { object-fit: contain; }
 .tp-item.on { outline: 3px solid var(--primary); }
 .tp-item .btn { width: 100%; }
+.tp-preview { width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 0;
+  border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.tp-preview::backdrop { background: rgb(0 0 0 / 45%); }
