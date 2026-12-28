@@ -81,7 +81,7 @@ export interface AppState {
     owned: string[];
     worn: string[];
     placed: string[];
-    roomPositions?: Record<string, { x: number; y: number }>;
+    roomPositions?: Record<string, { x: number; y: number; scale?: number; layer?: number }>;
     log: { at: string; n: number; why: string }[];
     claims?: string[]; // 받은 미션 보상 (미션 id:기간 첫날)
   };

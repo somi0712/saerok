@@ -18,12 +18,12 @@ function placeItem(rewards: AppState['rewards'], id: string, position?: RoomPosi
 }
 
 /** 저장된 꾸미기와 상점 미리보기에 같은 장면을 쓴다. */
-export function PetRoom({ size = 128, preview, roomIds, moved, onMove }: {
+export function PetRoom({ size = 128, preview, roomIds, moved, onArrange }: {
   size?: number;
   preview?: WearPreview;
   roomIds?: string[];
   moved?: RoomPositions;
-  onMove?: (id: string, position: RoomPositions[string]) => void;
+  onArrange?: (id: string, position: RoomPositions[string]) => void;
 }) {
   const pet = useApp((s) => s.pet.kind) ?? 'mongle';
   const r = useApp((s) => s.rewards) ?? EMPTY;
@@ -37,7 +37,7 @@ export function PetRoom({ size = 128, preview, roomIds, moved, onMove }: {
     !placed.length && !worn.length ? '아직 꾸미지 않았어요' : '',
   ].filter(Boolean).join('. ');
   return <RoomScene pet={pet} size={size} label={label} placed={placed} worn={worn}
-    positions={{ ...r.roomPositions, ...moved }} onMove={onMove} />;
+    positions={{ ...r.roomPositions, ...moved }} onArrange={onArrange} />;
 }
 
 export function PetShop() {
@@ -67,7 +67,7 @@ export function PetShop() {
       rewards: { ...s.rewards, roomPositions: { ...s.rewards.roomPositions, ...savedMoves } },
     }));
     setMoved((previous) => Object.fromEntries(Object.entries(previous).filter(([id]) => !savedMoves[id])));
-    toast('배치 위치를 저장했어요.');
+    toast('배치를 저장했어요.');
   };
   const switchTab = (kind: ItemKind) => {
     setTab(kind);
@@ -135,7 +135,7 @@ export function PetShop() {
             <p className="tp-points">내 포인트 <b>{r.points}p</b></p>
           </div>
           <PetRoom preview={preview} roomIds={roomIds} moved={moved} size={164}
-            onMove={tab === 'room' ? (id, position) => setMoved((previous) => ({ ...previous, [id]: position })) : undefined} />
+            onArrange={tab === 'room' ? (id, position) => setMoved((previous) => ({ ...previous, [id]: position })) : undefined} />
           {tab === 'room' && roomIds.length > 0 && (
             <div className="tp-placement-actions">
               <p className="small">아이템을 끌거나 선택한 뒤 빈 자리를 눌러 옮겨요. 방향키도 쓸 수 있어요.</p>

@@ -1,13 +1,25 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { itemImage, type ShopItem } from '@/data/rewards';
-import { PetArt } from '@/design/ui';
-import type { PetKind } from '@/store/state';
-import { HANGING_ITEMS, WALL_ITEMS, WEAR_POSITION } from './shopSections';
+import { SHOP, itemImage, type ShopItem } from '@/data/rewards';
+import { Button, PetArt } from '@/design/ui';
+import type { AppState, PetKind } from '@/store/state';
+import { HANGING_ITEMS, STORAGE_AND_BED_GROUPS, WALL_ITEMS, WEAR_POSITION } from './shopSections';
 
 type Point = { x: number; y: number };
-export type RoomPositions = Record<string, Point>;
+export type RoomPositions = NonNullable<AppState['rewards']['roomPositions']>;
+type Arrangement = RoomPositions[string];
+type Piece = {
+  item: ShopItem;
+  arrangement: Arrangement;
+  baseWidth: number;
+  baseHeight: number;
+  grounded: boolean;
+  layer: number;
+};
 
-const standAloneFurniture = new Set(['책장', '옷장', '침대']);
+const MIN_SCALE = 50;
+const MAX_SCALE = 160;
+const SCALE_STEP = 10;
+const catalogOrder = new Map(SHOP.map((item, index) => [item.id, index]));
 const direction: Record<string, Point> = {
   ArrowLeft: { x: -3, y: 0 },
   ArrowRight: { x: 3, y: 0 },
@@ -22,76 +34,57 @@ function clampPosition(point: Point, width: number, height: number): Point {
   };
 }
 
-export function RoomScene({ pet, size, label, placed, worn, positions, onMove }: {
+function layoutItems(items: ShopItem[], positions: RoomPositions, area: [number, number, number, number],
+  maxColumns: number, maxWidth: number, layerBand: number, grounded = false): Piece[] {
+  if (!items.length) return [];
+  const [left, top, areaWidth, areaHeight] = area;
+  const columns = Math.min(items.length, maxColumns);
+  const rows = Math.ceil(items.length / columns);
+  const columnWidth = areaWidth / columns;
+  const baseWidth = Math.min(columnWidth, maxWidth);
+  const baseHeight = areaHeight / rows;
+  return items.map((item, index) => {
+    const saved = positions[item.id];
+    const scale = (saved?.scale ?? 100) / 100;
+    const center = clampPosition(saved ?? {
+      x: left + (index % columns + 0.5) * columnWidth,
+      y: top + (Math.floor(index / columns) + 0.5) * baseHeight,
+    }, baseWidth * scale, baseHeight * scale);
+    const order = catalogOrder.get(item.id) ?? 0;
+    return {
+      item, baseWidth, baseHeight, grounded,
+      arrangement: { ...saved, ...center },
+      layer: saved?.layer ?? (layerBand * SHOP.length + order),
+    };
+  });
+}
+
+export function RoomScene({ pet, size, label, placed, worn, positions, onArrange }: {
   pet: PetKind;
   size: number;
   label: string;
   placed: ShopItem[];
   worn: ShopItem[];
   positions: RoomPositions;
-  onMove?: (id: string, position: Point) => void;
+  onArrange?: (id: string, arrangement: Arrangement) => void;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; id: string; offset: Point; start: Point; moving: boolean }>();
   const [selected, setSelected] = useState<string>();
-  const pieces: { item: ShopItem; center: Point; width: number; height: number }[] = [];
-
-  function roomItems(items: ShopItem[], area: [number, number, number, number], maxColumns: number, maxWidth: number, grounded = false) {
-    if (!items.length) return null;
-    const [left, top, areaWidth, areaHeight] = area;
-    const columns = Math.min(items.length, maxColumns);
-    const rows = Math.ceil(items.length / columns);
-    const columnWidth = areaWidth / columns;
-    const width = Math.min(columnWidth, maxWidth);
-    const height = areaHeight / rows;
-    return items.map((item, index) => {
-      const center = clampPosition(positions[item.id] ?? {
-        x: left + (index % columns + 0.5) * columnWidth,
-        y: top + (Math.floor(index / columns) + 0.5) * height,
-      }, width, height);
-      const piece = { item, center, width, height };
-      pieces.push(piece);
-      const style = { left: `${center.x}%`, top: `${center.y}%`, width: `${width}%`, height: `${height}%` };
-      const art = <img src={itemImage(item.id)} alt="" draggable={false} className={grounded ? 'tp-room-grounded' : undefined} />;
-      if (!onMove) return <div className="tp-room-piece" key={item.id} style={style}>{art}</div>;
-      return (
-        <button key={item.id} type="button" className="tp-room-piece tp-room-movable" style={style}
-          aria-label={`${item.name} 위치`} aria-pressed={selected === item.id}
-          onClick={(event) => {
-            event.stopPropagation();
-            setSelected(item.id);
-          }}
-          onPointerDown={(event) => {
-            const point = pointerPosition(event);
-            if (!point || event.button !== 0 || drag.current) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current = {
-              pointer: event.pointerId, id: item.id, start: point, moving: false,
-              offset: { x: center.x - point.x, y: center.y - point.y },
-            };
-            setSelected(item.id);
-          }}
-          onPointerMove={(event) => {
-            const moving = drag.current;
-            if (!moving || moving.pointer !== event.pointerId || moving.id !== item.id) return;
-            const point = pointerPosition(event);
-            if (!point || (!moving.moving && Math.hypot(point.x - moving.start.x, point.y - moving.start.y) < 0.75)) return;
-            moving.moving = true;
-            onMove(item.id, clampPosition({ x: point.x + moving.offset.x, y: point.y + moving.offset.y }, width, height));
-          }}
-          onLostPointerCapture={() => { drag.current = undefined; }}
-          onKeyDown={(event) => {
-            const step = direction[event.key];
-            if (!step) return;
-            event.preventDefault();
-            setSelected(item.id);
-            onMove(item.id, clampPosition({ x: center.x + step.x, y: center.y + step.y }, width, height));
-          }}>
-          {art}
-        </button>
-      );
-    });
-  }
+  const pieces = [
+    ...layoutItems(placed.filter((item) => HANGING_ITEMS.has(item.id)), positions, [9, 0, 82, 23], 5, 26, -6),
+    ...layoutItems(placed.filter((item) => WALL_ITEMS.has(item.id)), positions, [51, 17, 44, 33], 3, 32, -5),
+    ...layoutItems(placed.filter((item) => item.group === '바닥재'), positions, [24, 58, 52, 40], 2, 52, -4),
+    ...layoutItems(placed.filter((item) => STORAGE_AND_BED_GROUPS.has(item.group)), positions, [5, 33, 38, 41], 3, 33, -3, true),
+    ...layoutItems(placed.filter((item) => item.group === '의자'), positions, [1, 43, 40, 43], 2, 36, -2, true),
+    ...layoutItems(placed.filter((item) => item.group === '책상'), positions, [63, 47, 36, 41], 2, 34, -1, true),
+    ...layoutItems(placed.filter((item) => item.group === '소품' && !HANGING_ITEMS.has(item.id) && !WALL_ITEMS.has(item.id)),
+      positions, [5, 77, 90, 20], 7, 19, 1, true),
+  ].sort((a, b) => a.layer - b.layer);
+  const active = pieces.find(({ item }) => item.id === selected);
+  const scale = active?.arrangement.scale ?? 100;
+  const back = pieces[0];
+  const front = pieces[pieces.length - 1];
 
   function pointerPosition(event: { clientX: number; clientY: number }): Point | undefined {
     const bounds = room.current?.getBoundingClientRect();
@@ -102,29 +95,104 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onMove }:
     };
   }
 
+  function move(piece: Piece, point: Point) {
+    const ratio = (piece.arrangement.scale ?? 100) / 100;
+    onArrange?.(piece.item.id, { ...piece.arrangement, ...clampPosition(point, piece.baseWidth * ratio, piece.baseHeight * ratio) });
+  }
+
+  function resize(piece: Piece, nextScale: number) {
+    const center = clampPosition(piece.arrangement, piece.baseWidth * nextScale / 100, piece.baseHeight * nextScale / 100);
+    onArrange?.(piece.item.id, { ...piece.arrangement, ...center, scale: nextScale });
+  }
+
+  function renderPiece(piece: Piece, index: number) {
+    const { item, arrangement: center, baseWidth, baseHeight, grounded, layer } = piece;
+    const ratio = (center.scale ?? 100) / 100;
+    const style = {
+      left: `${center.x}%`, top: `${center.y}%`,
+      width: `${baseWidth * ratio}%`, height: `${baseHeight * ratio}%`,
+      zIndex: index + (layer < 0 ? 1 : 2),
+    };
+    const art = <img src={itemImage(item.id)} alt="" draggable={false} className={grounded ? 'tp-room-grounded' : undefined} />;
+    if (!onArrange) return <div className="tp-room-piece" key={item.id} style={style}>{art}</div>;
+    return (
+      <button key={item.id} type="button" className="tp-room-piece tp-room-movable" style={style}
+        aria-label={`${item.name} 위치`} aria-pressed={selected === item.id}
+        onClick={(event) => {
+          event.stopPropagation();
+          setSelected(item.id);
+        }}
+        onPointerDown={(event) => {
+          const point = pointerPosition(event);
+          if (!point || event.button !== 0 || drag.current) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = {
+            pointer: event.pointerId, id: item.id, start: point, moving: false,
+            offset: { x: center.x - point.x, y: center.y - point.y },
+          };
+          setSelected(item.id);
+        }}
+        onPointerMove={(event) => {
+          const moving = drag.current;
+          if (!moving || moving.pointer !== event.pointerId || moving.id !== item.id) return;
+          const point = pointerPosition(event);
+          if (!point || (!moving.moving && Math.hypot(point.x - moving.start.x, point.y - moving.start.y) < 0.75)) return;
+          moving.moving = true;
+          move(piece, { x: point.x + moving.offset.x, y: point.y + moving.offset.y });
+        }}
+        onLostPointerCapture={() => { drag.current = undefined; }}
+        onKeyDown={(event) => {
+          const step = direction[event.key];
+          if (!step) return;
+          event.preventDefault();
+          setSelected(item.id);
+          move(piece, { x: center.x + step.x, y: center.y + step.y });
+        }}>
+        {art}
+      </button>
+    );
+  }
+
   return (
-    <div ref={room} className="tp-room" data-pet={pet} role={onMove ? 'group' : 'img'} aria-label={label}
-      onClick={onMove && ((event) => {
-        const piece = pieces.find(({ item }) => item.id === selected);
-        const point = pointerPosition(event);
-        if (piece && point) onMove(piece.item.id, clampPosition(point, piece.width, piece.height));
-      })}
-      style={{ '--pet-size': `${size}px` } as CSSProperties}>
-      {roomItems(placed.filter((item) => HANGING_ITEMS.has(item.id)), [9, 0, 82, 23], 5, 26)}
-      {roomItems(placed.filter((item) => WALL_ITEMS.has(item.id)), [51, 17, 44, 33], 3, 32)}
-      {roomItems(placed.filter((item) => item.group === '바닥재'), [24, 58, 52, 40], 2, 52)}
-      {roomItems(placed.filter((item) => standAloneFurniture.has(item.group)), [5, 33, 38, 41], 3, 33, true)}
-      {roomItems(placed.filter((item) => item.group === '의자'), [1, 43, 40, 43], 2, 36, true)}
-      {roomItems(placed.filter((item) => item.group === '책상'), [63, 47, 36, 41], 2, 34, true)}
-      <div className="tp-room-pet">
-        <div className="tp-room-art"><PetArt kind={pet} size={size} /></div>
-        {worn.map((item) => (
-          <img key={item.id} src={itemImage(item.id)} alt=""
-            className="tp-room-wear" data-item={item.id} data-position={WEAR_POSITION[item.id]} />
-        ))}
+    <>
+      <div ref={room} className="tp-room" data-pet={pet} role={onArrange ? 'group' : 'img'} aria-label={label}
+        onClick={onArrange && ((event) => {
+          const point = pointerPosition(event);
+          if (active && point) move(active, point);
+        })}
+        style={{ '--pet-size': `${size}px` } as CSSProperties}>
+        {pieces.map(renderPiece)}
+        <div className="tp-room-pet" style={{ zIndex: pieces.filter(({ layer }) => layer < 0).length + 1 }}>
+          <div className="tp-room-art"><PetArt kind={pet} size={size} /></div>
+          {worn.map((item) => (
+            <img key={item.id} src={itemImage(item.id)} alt=""
+              className="tp-room-wear" data-item={item.id} data-position={WEAR_POSITION[item.id]} />
+          ))}
+        </div>
       </div>
-      {roomItems(placed.filter((item) => item.group === '소품' && !HANGING_ITEMS.has(item.id) && !WALL_ITEMS.has(item.id)),
-        [5, 77, 90, 20], 7, 19, true)}
-    </div>
+      {onArrange && pieces.length > 0 && (
+        <div className="tp-room-controls">
+          <select aria-label="배치할 아이템" value={active?.item.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
+            <option value="">배치할 아이템 선택</option>
+            {placed.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+          {active && (
+            <div className="tp-room-adjustments" role="group" aria-label={`${active.item.name} 배치 조절`}>
+              <div className="tp-room-control-row">
+                <Button variant="secondary" disabled={scale <= MIN_SCALE} onClick={() => resize(active, Math.max(MIN_SCALE, scale - SCALE_STEP))}>작게</Button>
+                <span className="small" role="status">크기 {scale}%</span>
+                <Button variant="secondary" disabled={scale >= MAX_SCALE} onClick={() => resize(active, Math.min(MAX_SCALE, scale + SCALE_STEP))}>크게</Button>
+              </div>
+              <div className="tp-room-control-row">
+                <Button variant="secondary" disabled={back === active && active.layer < 0}
+                  onClick={() => onArrange(active.item.id, { ...active.arrangement, layer: Math.min(0, back.layer) - 1 })}>뒤로 보내기</Button>
+                <Button variant="secondary" disabled={front === active && active.layer > 0}
+                  onClick={() => onArrange(active.item.id, { ...active.arrangement, layer: Math.max(0, front?.layer ?? 0) + 1 })}>앞으로 보내기</Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
   );
 }
