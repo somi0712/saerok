@@ -9,7 +9,7 @@ export type ShopSection = (typeof SECTIONS.room)[number] | (typeof SECTIONS.wear
 export const HANGING_ITEMS = new Set(['cloud-mobile', 'star-mobile', 'moon-star-mobile', 'star-garland', 'party-garland', 'bulb-lights']);
 export const WALL_ITEMS = new Set(['curtain-window', 'cloud-frame', 'sun-clock', 'sprout-clock']);
 
-export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'bag'> = {
+export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'cape'> = {
   'ribbon-band': 'head',
   'ribbon-crown-band': 'head',
   crown: 'head',
@@ -17,18 +17,18 @@ export const WEAR_POSITION: Record<string, 'head' | 'eyes' | 'neck' | 'bow' | 'b
   'straw-hat': 'head',
   'sprout-straw-hat': 'head',
   'round-glasses': 'eyes',
-  'acorn-glasses': 'bag',
+  'acorn-glasses': 'head',
   goggles: 'eyes',
   'bow-tie': 'bow',
   'pink-scarf': 'neck',
   'yellow-scarf': 'neck',
-  'winter-cape': 'neck',
+  'winter-cape': 'cape',
 };
 
 export function sectionOf(item: ShopItem): ShopSection {
   if (item.kind === 'wear') {
     if (WEAR_POSITION[item.id] === 'head') return '모자';
-    if (WEAR_POSITION[item.id] === 'eyes' || item.id === 'acorn-glasses') return '안경';
+    if (WEAR_POSITION[item.id] === 'eyes') return '안경';
     return '상의';
   }
   if (HANGING_ITEMS.has(item.id) || WALL_ITEMS.has(item.id)) return '벽';

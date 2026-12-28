@@ -36,7 +36,7 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onMove }:
   const [selected, setSelected] = useState<string>();
   const pieces: { item: ShopItem; center: Point; width: number; height: number }[] = [];
 
-  function roomItems(items: ShopItem[], area: [number, number, number, number], maxColumns: number, maxWidth: number) {
+  function roomItems(items: ShopItem[], area: [number, number, number, number], maxColumns: number, maxWidth: number, grounded = false) {
     if (!items.length) return null;
     const [left, top, areaWidth, areaHeight] = area;
     const columns = Math.min(items.length, maxColumns);
@@ -52,7 +52,7 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onMove }:
       const piece = { item, center, width, height };
       pieces.push(piece);
       const style = { left: `${center.x}%`, top: `${center.y}%`, width: `${width}%`, height: `${height}%` };
-      const art = <img src={itemImage(item.id)} alt="" draggable={false} />;
+      const art = <img src={itemImage(item.id)} alt="" draggable={false} className={grounded ? 'tp-room-grounded' : undefined} />;
       if (!onMove) return <div className="tp-room-piece" key={item.id} style={style}>{art}</div>;
       return (
         <button key={item.id} type="button" className="tp-room-piece tp-room-movable" style={style}
@@ -113,18 +113,18 @@ export function RoomScene({ pet, size, label, placed, worn, positions, onMove }:
       {roomItems(placed.filter((item) => HANGING_ITEMS.has(item.id)), [9, 0, 82, 23], 5, 26)}
       {roomItems(placed.filter((item) => WALL_ITEMS.has(item.id)), [51, 17, 44, 33], 3, 32)}
       {roomItems(placed.filter((item) => item.group === '바닥재'), [24, 58, 52, 40], 2, 52)}
-      {roomItems(placed.filter((item) => standAloneFurniture.has(item.group)), [5, 33, 38, 35], 3, 33)}
-      {roomItems(placed.filter((item) => item.group === '의자'), [1, 43, 40, 39], 2, 36)}
-      {roomItems(placed.filter((item) => item.group === '책상'), [63, 47, 36, 39], 2, 34)}
+      {roomItems(placed.filter((item) => standAloneFurniture.has(item.group)), [5, 33, 38, 41], 3, 33, true)}
+      {roomItems(placed.filter((item) => item.group === '의자'), [1, 43, 40, 43], 2, 36, true)}
+      {roomItems(placed.filter((item) => item.group === '책상'), [63, 47, 36, 41], 2, 34, true)}
       <div className="tp-room-pet">
         <div className="tp-room-art"><PetArt kind={pet} size={size} /></div>
         {worn.map((item) => (
           <img key={item.id} src={itemImage(item.id)} alt=""
-            className="tp-room-wear" data-position={WEAR_POSITION[item.id]} />
+            className="tp-room-wear" data-item={item.id} data-position={WEAR_POSITION[item.id]} />
         ))}
       </div>
       {roomItems(placed.filter((item) => item.group === '소품' && !HANGING_ITEMS.has(item.id) && !WALL_ITEMS.has(item.id)),
-        [5, 77, 90, 22], 7, 19)}
+        [5, 77, 90, 20], 7, 19, true)}
     </div>
   );
 }
