@@ -68,7 +68,7 @@ export const SHOP: ShopItem[] = [
   wear('straw-hat', '밀짚모자'),
   wear('sprout-straw-hat', '새싹 밀짚모자'),
   wear('round-glasses', '동글안경'),
-  wear('acorn-glasses', '도토리 안경'),
+  wear('acorn-glasses', '도토리 모자'),
   wear('goggles', '고글'),
   wear('bow-tie', '나비넥타이'),
   wear('pink-scarf', '핑크 목도리'),

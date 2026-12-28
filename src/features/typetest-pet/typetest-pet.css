@@ -59,10 +59,13 @@
 
 /* 포인트 꾸미기 (5주차 회의 · 6주차 아이템 그림) */
 .tp-room {
-  --head: 27%;
-  --eyes: 48%;
-  --neck: 65%;
-  --glasses-width: 47%;
+  --head: 29%;
+  --eyes: 48.5%;
+  --neck: 68%;
+  --scarf-top: 61%;
+  --scarf-width: 54%;
+  --glasses-width: 43%;
+  --cape-width: 64%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -73,8 +76,14 @@
   border-radius: var(--radius);
   background: radial-gradient(ellipse at 50% 20%, #fff9, transparent 72%), var(--pet-grad);
 }
-.tp-room[data-pet='saebom'] { --head: 53%; --eyes: 59%; --neck: 72%; --glasses-width: 34%; }
-.tp-room[data-pet='banjjak'] { --head: 29%; --eyes: 42%; --neck: 57%; --glasses-width: 42%; }
+.tp-room[data-pet='saebom'] {
+  --head: 51%; --eyes: 59%; --neck: 70%;
+  --scarf-top: 65%; --scarf-width: 42%; --glasses-width: 33%; --cape-width: 55%;
+}
+.tp-room[data-pet='banjjak'] {
+  --head: 28%; --eyes: 42%; --neck: 60%;
+  --scarf-top: 55%; --scarf-width: 47%; --glasses-width: 40%; --cape-width: 65%;
+}
 .tp-room::before {
   content: '';
   position: absolute;
@@ -92,6 +101,7 @@
   background: transparent;
 }
 .tp-room-piece img { width: 100%; height: 100%; pointer-events: none; }
+.tp-room-piece .tp-room-grounded { object-position: center bottom; filter: drop-shadow(0 2px 1px #815c4540); }
 .tp-room-movable { touch-action: none; cursor: grab; }
 .tp-room-movable:active { cursor: grabbing; }
 .tp-room-movable[aria-pressed='true'], .tp-room-movable:focus-visible {
@@ -117,12 +127,23 @@
   background: radial-gradient(ellipse, #76515040, transparent 70%);
 }
 .tp-room-art img { position: relative; max-width: 100%; max-height: 100%; }
-.tp-room-wear { position: absolute; left: 50%; width: 51%; transform: translateX(-50%); }
+.tp-room-wear { position: absolute; left: 50%; width: 52%; transform: translateX(-50%); }
 .tp-room-wear[data-position='head'] { bottom: calc(100% - var(--head)); }
 .tp-room-wear[data-position='eyes'] { top: var(--eyes); width: var(--glasses-width); transform: translate(-50%, -50%); }
-.tp-room-wear[data-position='neck'] { top: var(--neck); }
-.tp-room-wear[data-position='bow'] { top: var(--neck); width: 31%; }
-.tp-room-wear[data-position='bag'] { top: var(--neck); left: 67%; width: 32%; }
+.tp-room-wear[data-position='neck'] { top: var(--scarf-top); left: 52%; width: var(--scarf-width); }
+.tp-room-wear[data-item='yellow-scarf'] { left: 53%; width: calc(var(--scarf-width) * 0.9); }
+.tp-room-wear[data-position='bow'] { top: var(--neck); width: 27%; }
+.tp-room-wear[data-position='cape'] { top: calc(var(--neck) - 4%); width: var(--cape-width); }
+/* 원본 그림에서 모자로 쓰는 도토리 부분을 보여 준다. */
+img[data-item='acorn-glasses'] {
+  clip-path: polygon(9% 42%, 23% 39%, 28% 32%, 43% 33%, 50% 42%, 53% 48%, 62% 48%, 68% 100%, 8% 100%);
+}
+.tp-item-preview img[data-item='acorn-glasses'] { transform: translate(16%, -10%) scale(1.35); }
+.tp-room-wear[data-item='acorn-glasses'] {
+  width: 64%;
+  bottom: calc(96% - var(--head));
+  transform: translateX(-34%) rotate(-16deg);
+}
 .tp-shop-layout, .tp-shop-content { display: grid; gap: var(--sp-4); min-width: 0; }
 .tp-preview { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; align-self: start; padding: var(--sp-3); }
 .tp-preview-header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
