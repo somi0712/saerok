@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { P } from '@/app/paths';
 import { Button, Card, PET_NAMES, PetArt, Screen, toast } from '@/design/ui';
@@ -16,15 +16,22 @@ function toggle(list: string[], id: string, max = Infinity) {
 }
 
 /** 캐릭터와 꾸민 공간. 착용 아이템은 캐릭터 옆에, 공간 아이템은 방 안에 놓는다. */
-export function PetRoom({ size = 128 }: { size?: number }) {
+export function PetRoom({ size = 128, preview }: { size?: number; preview?: ShopItem }) {
   const pet = useApp((s) => s.pet.kind);
   const r = useApp((s) => s.rewards) ?? EMPTY;
-  const placed = r.placed.map(itemById).filter((x): x is ShopItem => !!x);
-  const worn = r.worn.map(itemById).filter((x): x is ShopItem => !!x);
+  const placedIds = preview?.kind === 'room' && !r.placed.includes(preview.id)
+    ? [...r.placed, preview.id]
+    : r.placed;
+  const wornIds = preview?.kind === 'wear' && !r.worn.includes(preview.id)
+    ? toggle(r.worn, preview.id, MAX_WORN)
+    : r.worn;
+  const placed = placedIds.map(itemById).filter((x): x is ShopItem => !!x);
+  const worn = wornIds.map(itemById).filter((x): x is ShopItem => !!x);
   const label = [
     `${PET_NAMES[pet ?? 'mongle']}의 공간`,
     worn.length ? `착용: ${worn.map((x) => x.name).join(', ')}` : '',
-    placed.length ? `놓아 둔 물건: ${placed.map((x) => x.name).join(', ')}` : '아직 꾸미지 않았어요',
+    placed.length ? `놓아 둔 물건: ${placed.map((x) => x.name).join(', ')}` : '',
+    !worn.length && !placed.length ? '아직 꾸미지 않았어요' : '',
   ].filter(Boolean).join('. ');
   return (
     <div className="tp-room" role="img" aria-label={label}>
@@ -46,6 +53,11 @@ export function PetShop() {
   const pet = useApp((s) => s.pet.kind);
   const r = useApp((s) => s.rewards) ?? EMPTY;
   const [tab, setTab] = useState<ItemKind>('room');
+  const [preview, setPreview] = useState<ShopItem>();
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (preview) previewDialog.current?.showModal();
+  }, [preview]);
   if (!pet) return <Navigate to={P.petPick} replace />;
 
   const buy = (item: ShopItem) => {
@@ -94,6 +106,8 @@ export function PetShop() {
               <img src={itemImage(item.id)} alt="" width={72} height={72} loading="lazy" />
               <strong>{item.name}</strong>
               <span className="small">{item.group} · {item.price}p</span>
+              <button type="button" className="btn btn-ghost" aria-label={`${item.name} 미리보기`}
+                aria-haspopup="dialog" onClick={() => setPreview(item)}>미리보기</button>
               {owned
                 ? <Button variant={on ? 'secondary' : 'primary'} onClick={() => use(item)}>{on ? (tab === 'room' ? '치우기' : '벗기') : (tab === 'room' ? '놓기' : '쓰기')}</Button>
                 : <Button variant="secondary" disabled={r.points < item.price} onClick={() => buy(item)}>{r.points < item.price ? `${item.price - r.points}p 더 모아요` : `${item.price}p로 들이기`}</Button>}
@@ -101,6 +115,14 @@ export function PetShop() {
           );
         })}
       </ul>
+      <dialog ref={previewDialog} className="tp-preview" aria-labelledby="pet-preview-title"
+        onClose={() => setPreview(undefined)}>
+        <div className="card">
+          <h2 id="pet-preview-title" className="title">{preview?.name} 미리보기</h2>
+          {preview && <Card tone="pet" as="div"><PetRoom preview={preview} /></Card>}
+          <Button variant="secondary" onClick={() => previewDialog.current?.close()}>닫기</Button>
+        </div>
+      </dialog>
     </Screen>
   );
 }
