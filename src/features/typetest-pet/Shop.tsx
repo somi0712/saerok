@@ -23,7 +23,7 @@ export function PetRoom({ size = 128, preview, roomIds, moved, onArrange }: {
   preview?: WearPreview;
   roomIds?: string[];
   moved?: RoomPositions;
-  onArrange?: (id: string, position: RoomPositions[string]) => void;
+  onArrange?: (positions: RoomPositions) => void;
 }) {
   const pet = useApp((s) => s.pet.kind) ?? 'mongle';
   const r = useApp((s) => s.rewards) ?? EMPTY;
@@ -135,7 +135,7 @@ export function PetShop() {
             <p className="tp-points">내 포인트 <b>{r.points}p</b></p>
           </div>
           <PetRoom preview={preview} roomIds={roomIds} moved={moved} size={164}
-            onArrange={tab === 'room' ? (id, position) => setMoved((previous) => ({ ...previous, [id]: position })) : undefined} />
+            onArrange={tab === 'room' ? (positions) => setMoved((previous) => ({ ...previous, ...positions })) : undefined} />
           {tab === 'room' && roomIds.length > 0 && (
             <div className="tp-placement-actions">
               <p className="small">아이템을 끌거나 선택한 뒤 빈 자리를 눌러 옮겨요. 방향키도 쓸 수 있어요.</p>
