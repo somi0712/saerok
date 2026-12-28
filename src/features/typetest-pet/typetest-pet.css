@@ -58,23 +58,102 @@
 }
 
 /* 포인트 꾸미기 (5주차 회의 · 6주차 아이템 그림) */
-.tp-room { display: grid; justify-items: center; gap: var(--sp-3); width: 100%; }
-.tp-room-pet { position: relative; display: inline-grid; place-items: center; }
-.tp-room-worn { position: absolute; right: -36px; top: 0; display: grid; gap: 2px; }
-.tp-room-worn img, .tp-room-things img { object-fit: contain; }
-.tp-room-things { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); padding: var(--sp-3);
-  border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 70%, transparent); max-width: 100%; }
-.tp-points { text-align: center; margin-top: var(--sp-3); }
+.tp-room {
+  --head: 27%;
+  --eyes: 48%;
+  --neck: 65%;
+  --glasses-width: 47%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 420px);
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 50% 20%, #fff9, transparent 72%), var(--pet-grad);
+}
+.tp-room[data-pet='saebom'] { --head: 53%; --eyes: 59%; --neck: 72%; --glasses-width: 34%; }
+.tp-room[data-pet='banjjak'] { --head: 29%; --eyes: 42%; --neck: 57%; --glasses-width: 42%; }
+.tp-room::before {
+  content: '';
+  position: absolute;
+  inset: 64% 0 0;
+  border-top: 4px solid #fff9;
+  background: repeating-linear-gradient(0deg, transparent 0 23%, #ab816126 24% 25%), linear-gradient(#e8cfb8, #f3ddc7);
+}
+.tp-room img { display: block; object-fit: contain; }
+.tp-room-hanging, .tp-room-wall, .tp-room-rug, .tp-room-furniture, .tp-room-props {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  gap: 2%;
+}
+.tp-room-hanging img, .tp-room-wall img, .tp-room-rug img, .tp-room-furniture img, .tp-room-props img {
+  height: 100%;
+  min-width: 0;
+}
+.tp-room-hanging { inset: 0 5% auto; height: 23%; }
+.tp-room-hanging img { width: 27%; object-position: top; }
+.tp-room-wall { inset: 17% 8% auto; height: 33%; justify-content: flex-end; }
+.tp-room-wall img { width: 31%; }
+.tp-room-rug { inset: auto 24% 2%; height: 40%; }
+.tp-room-rug img { width: 100%; object-position: bottom; }
+.tp-room-furniture { bottom: 19%; width: 36%; height: 38%; }
+.tp-room-furniture img { width: 100%; object-position: bottom; }
+.tp-room-back { left: 5%; bottom: 38%; }
+.tp-room-left { left: 1%; }
+.tp-room-right { right: 1%; }
+.tp-room-props { inset: auto 5% 2%; height: 18%; }
+.tp-room-props img { width: 15%; object-position: bottom; }
+.tp-room-pet {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  width: min(42%, calc(var(--pet-size) * var(--icon-scale, 1)));
+  aspect-ratio: 1;
+}
+.tp-room-art { position: relative; height: 100%; }
+.tp-room-art::before {
+  content: '';
+  position: absolute;
+  inset: auto 12% 0;
+  height: 14%;
+  background: radial-gradient(ellipse, #76515040, transparent 70%);
+}
+.tp-room-art img { position: relative; max-width: 100%; max-height: 100%; }
+.tp-room-wear { position: absolute; left: 50%; width: 51%; transform: translateX(-50%); }
+.tp-room-wear[data-position='head'] { bottom: calc(100% - var(--head)); }
+.tp-room-wear[data-position='eyes'] { top: var(--eyes); width: var(--glasses-width); transform: translate(-50%, -50%); }
+.tp-room-wear[data-position='neck'] { top: var(--neck); }
+.tp-room-wear[data-position='bow'] { top: var(--neck); width: 31%; }
+.tp-room-wear[data-position='bag'] { top: var(--neck); left: 67%; width: 32%; }
+.tp-shop-layout, .tp-shop-content { display: grid; gap: var(--sp-4); min-width: 0; }
+.tp-preview { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; align-self: start; padding: var(--sp-3); }
+.tp-preview-header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.tp-preview-header h2 { font-size: var(--fs); }
+.tp-preview-header .btn { width: auto; min-height: 44px; padding: 0 var(--sp-3); font-size: var(--fs-small); }
+.tp-points { margin-inline-start: auto; font-size: var(--fs-small); }
+.tp-sections { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .tp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
 .tp-tabs button { min-height: 52px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface);
   font: inherit; font-weight: var(--w-bold); color: var(--ink); cursor: pointer; }
-.tp-tabs button[aria-selected='true'] { border-color: var(--primary); background: var(--lavender-soft); }
+.tp-tabs button[aria-pressed='true'] { border-color: var(--primary); background: var(--lavender-soft); }
 .tp-tabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.tp-shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
-.tp-item { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; }
-.tp-item img { object-fit: contain; }
-.tp-item.on { outline: 3px solid var(--primary); }
-.tp-item .btn { width: 100%; }
-.tp-preview { width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 0;
-  border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-.tp-preview::backdrop { background: rgb(0 0 0 / 45%); }
+.tp-shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: var(--sp-3); }
+.tp-item { display: grid; grid-template-rows: 1fr auto; gap: var(--sp-2); padding: var(--sp-2); text-align: center; }
+.tp-item-preview { width: 100%; display: grid; place-items: center; align-content: center; gap: var(--sp-1);
+  min-width: 0; padding: var(--sp-2); border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.tp-item-preview[aria-pressed='true'] { border-color: var(--primary); background: var(--lavender-soft); }
+.tp-item-preview img { object-fit: contain; }
+.tp-item .btn { width: 100%; padding-inline: var(--sp-2); font-size: var(--fs-small); }
+
+@media (max-width: 767px) {
+  .tp-preview .tp-room { width: min(100%, max(176px, 36vh)); }
+  .tp-shop-content :is(button, a) { scroll-margin-top: max(200px, 40vh); }
+}
+
+@media (min-width: 768px) {
+  .tp-shop-layout { grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); align-items: start; }
+}
