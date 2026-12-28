@@ -8,7 +8,7 @@ import { RoomScene, type RoomPositions } from './RoomScene';
 import { SECTIONS, equippedBySection, replaceInSection, sectionOf, type ShopSection } from './shopSections';
 
 const EMPTY: AppState['rewards'] = { points: 0, owned: [], worn: [], placed: [], log: [] };
-type Outfit = Partial<Record<ShopSection, ShopItem>>;
+type WearPreview = Partial<Record<ShopSection, ShopItem | null>>;
 
 function placeItem(rewards: AppState['rewards'], id: string, position?: RoomPositions[string]) {
   return {
@@ -20,7 +20,7 @@ function placeItem(rewards: AppState['rewards'], id: string, position?: RoomPosi
 /** 저장된 꾸미기와 상점 미리보기에 같은 장면을 쓴다. */
 export function PetRoom({ size = 128, preview, roomIds, moved, onMove }: {
   size?: number;
-  preview?: Outfit;
+  preview?: WearPreview;
   roomIds?: string[];
   moved?: RoomPositions;
   onMove?: (id: string, position: RoomPositions[string]) => void;
@@ -28,7 +28,8 @@ export function PetRoom({ size = 128, preview, roomIds, moved, onMove }: {
   const pet = useApp((s) => s.pet.kind) ?? 'mongle';
   const r = useApp((s) => s.rewards) ?? EMPTY;
   const placed = (roomIds ?? r.placed).map(itemById).filter((item): item is ShopItem => item?.kind === 'room');
-  const worn = Object.values({ ...equippedBySection(r.worn), ...preview });
+  const worn = Object.values({ ...equippedBySection(r.worn), ...preview })
+    .filter((item): item is ShopItem => item != null);
   const label = [
     `${PET_NAMES[pet]}의 공간`,
     worn.length ? `착용: ${worn.map((x) => x.name).join(', ')}` : '',
@@ -44,7 +45,7 @@ export function PetShop() {
   const r = useApp((s) => s.rewards) ?? EMPTY;
   const [tab, setTab] = useState<ItemKind>('room');
   const [section, setSection] = useState<ShopSection>(SECTIONS.room[0]);
-  const [preview, setPreview] = useState<Outfit>({});
+  const [preview, setPreview] = useState<WearPreview>({});
   const [roomPreview, setRoomPreview] = useState<Record<string, boolean>>({});
   const [moved, setMoved] = useState<RoomPositions>({});
   if (!pet) return <Navigate to={P.petPick} replace />;
@@ -122,7 +123,7 @@ export function PetShop() {
 
   const items = SHOP.filter((item) => sectionOf(item) === section);
   const equipped = equippedBySection(r.worn)[section];
-  const selected = preview[section] ?? equipped;
+  const selected = preview[section] === undefined ? equipped : preview[section];
   return (
     <Screen title="꾸미기" back={P.petCare}>
       <div className="tp-shop-layout">
@@ -166,7 +167,10 @@ export function PetShop() {
                         setRoomPreview(({ [item.id]: _, ...previous }) =>
                           on === !showing ? previous : { ...previous, [item.id]: !showing });
                       } else {
-                        setPreview((previous) => ({ ...previous, [section]: item }));
+                        setPreview(({ [section]: _, ...previous }) => {
+                          const next = showing ? null : item;
+                          return next?.id === equipped?.id ? previous : { ...previous, [section]: next };
+                        });
                       }
                     }}>
                     <img src={itemImage(item.id)} alt="" width={72} height={72} loading="lazy" />
