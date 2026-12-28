@@ -169,7 +169,7 @@ export function PetShop() {
                         setPreview((previous) => ({ ...previous, [section]: item }));
                       }
                     }}>
-                    <img src={itemImage(item.id)} alt="" width={72} height={72} loading="lazy" data-item={item.id} />
+                    <img src={itemImage(item.id)} alt="" width={72} height={72} loading="lazy" />
                     <strong>{item.name}</strong>
                     <span className="small">{item.price}p</span>
                   </button>

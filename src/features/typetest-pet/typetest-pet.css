@@ -66,6 +66,8 @@
   --scarf-width: 54%;
   --glasses-width: 43%;
   --cape-width: 64%;
+  --bag-top: 53%;
+  --bag-width: 47%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -79,10 +81,12 @@
 .tp-room[data-pet='saebom'] {
   --head: 51%; --eyes: 59%; --neck: 70%;
   --scarf-top: 65%; --scarf-width: 42%; --glasses-width: 33%; --cape-width: 55%;
+  --bag-top: 60%; --bag-width: 34%;
 }
 .tp-room[data-pet='banjjak'] {
   --head: 28%; --eyes: 42%; --neck: 60%;
   --scarf-top: 55%; --scarf-width: 47%; --glasses-width: 40%; --cape-width: 65%;
+  --bag-top: 43%; --bag-width: 47%;
 }
 .tp-room::before {
   content: '';
@@ -133,16 +137,12 @@
 .tp-room-wear[data-position='neck'] { top: var(--scarf-top); left: 52%; width: var(--scarf-width); }
 .tp-room-wear[data-item='yellow-scarf'] { left: 53%; width: calc(var(--scarf-width) * 0.9); }
 .tp-room-wear[data-position='bow'] { top: var(--neck); width: 27%; }
-.tp-room-wear[data-position='cape'] { top: calc(var(--neck) - 4%); width: var(--cape-width); }
-/* 원본 그림에서 모자로 쓰는 도토리 부분을 보여 준다. */
-img[data-item='acorn-glasses'] {
-  clip-path: polygon(9% 42%, 23% 39%, 28% 32%, 43% 33%, 50% 42%, 53% 48%, 62% 48%, 68% 100%, 8% 100%);
-}
-.tp-item-preview img[data-item='acorn-glasses'] { transform: translate(16%, -10%) scale(1.35); }
-.tp-room-wear[data-item='acorn-glasses'] {
-  width: 64%;
-  bottom: calc(96% - var(--head));
-  transform: translateX(-34%) rotate(-16deg);
+.tp-room-wear[data-position='cape'] { top: calc(var(--neck) - 7%); width: var(--cape-width); }
+.tp-room-wear[data-position='bag'] {
+  z-index: 1;
+  top: var(--bag-top);
+  width: var(--bag-width);
+  transform: translateX(-50%) rotate(25deg);
 }
 .tp-shop-layout, .tp-shop-content { display: grid; gap: var(--sp-4); min-width: 0; }
 .tp-preview { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; align-self: start; padding: var(--sp-3); }
